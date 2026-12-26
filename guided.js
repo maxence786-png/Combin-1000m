@@ -1,0 +1,103 @@
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var PROFILE="combi3e-profile-v4", FLOWS="combi3e-flows-v4", RESULTS="combi3e-results-v4", TEACHER="combi3e-teacher-v4";
+var profile=JSON.parse(localStorage.getItem(PROFILE)||"null")||{first:"",initial:""};
+var flows=JSON.parse(localStorage.getItem(FLOWS)||"{}");
+var results=JSON.parse(localStorage.getItem(RESULTS)||"[]");
+var teacher=JSON.parse(localStorage.getItem(TEACHER)||"null")||{fourth:false};
+var activity=null,step=0,data={},timer=null,remaining=180;
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function name(){return profile.first+(profile.initial?" "+profile.initial+".":"")}
+function saveProfile(){localStorage.setItem(PROFILE,JSON.stringify(profile))}
+function saveFlow(){data.step=step;flows[activity]=data;localStorage.setItem(FLOWS,JSON.stringify(flows))}
+function saveResults(){localStorage.setItem(RESULTS,JSON.stringify(results))}
+function renderHome(){
+ $("activityFlow").hidden=true;$("activityMenu").hidden=false;
+ $("studentWelcome").innerHTML='<div class="guide-number">MON IDENTITÉ</div><h3>'+(profile.first?'Bonjour, '+esc(name())+' !':'Bienvenue !')+'</h3><p>'+(profile.first?'Ton identité est enregistrée sur cette tablette.':'Renseigne ton prénom et la première lettre de ton nom de famille pour commencer.')+'</p><div class="identity-fields"><label>Mon prénom<input id="profileFirst" maxlength="30" autocomplete="given-name" placeholder="Ex. : Lucas" value="'+esc(profile.first)+'"></label><label>Première lettre de mon nom<input id="profileInitial" maxlength="1" autocapitalize="characters" placeholder="Ex. : M" value="'+esc(profile.initial)+'"></label><button id="saveIdentity">'+(profile.first?'Modifier mon identité':'Valider mon identité')+'</button></div>';
+ $("saveIdentity").onclick=function(){var f=$("profileFirst").value.trim(),i=$("profileInitial").value.trim().replace(/[^a-zA-ZÀ-ÿ]/g,"").slice(0,1).toUpperCase();if(!f||!i)return alert("Renseigne ton prénom et la première lettre de ton nom.");profile={first:f,initial:i};saveProfile();renderHome()};
+}
+function start(a){
+ if(!profile.first||!profile.initial){alert("Renseigne d’abord ton identité.");return}
+ activity=a;data=flows[a]||{};step=Number.isInteger(data.step)?data.step:0;
+ if(!data.observer)data.observer="";
+ if(a==="vma"&&!Array.isArray(data.plots))data.plots=[];
+ if(a==="run"&&!Array.isArray(data.times))data.times=["",""];
+ if(a==="run"&&!Array.isArray(data.feelings))data.feelings=["",""];
+ if(a==="vortex"&&!Array.isArray(data.throws))data.throws=[["","",""],["","",""]];
+ if(a==="vortex"&&!Array.isArray(data.invalid))data.invalid=[[false,false,false],[false,false,false]];
+ $("activityMenu").hidden=true;$("activityFlow").hidden=false;render();
+}
+function steps(){return activity==="vma"?["Consignes","Observateur","Passages","Bilan"]:activity==="run"?["Consignes","Observateur","Course 1","Course 2","Bilan"]:["Consignes","Observateur","Série 1","Série 2","Bilan"]}
+function title(){return activity==="vma"?"Test de VMA":activity==="run"?"Course de 1000 m":"Lancer de vortex"}
+function progress(){var ss=steps();$("guideProgressText").textContent="Étape "+(step+1)+" sur "+ss.length+" · "+(ss[step]||"Bilan");$("guideProgress").style.width=Math.round(step/(ss.length-1)*100)+"%";$("guideBack").disabled=step===0;$("guideBack").style.opacity=step===0?".45":"1"}
+function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+function render(){
+ stopTimer();progress();
+ if(activity==="vma")vma();
+ if(activity==="run")run();
+ if(activity==="vortex")vortex();
+}
+function observer(){
+ $("guideCard").innerHTML='<div class="guide-number">OBSERVATEUR</div><h3>Qui observe ta performance ?</h3><p>Saisis uniquement le prénom de ton observateur.</p><label>Prénom de mon observateur<input id="observerInput" maxlength="30" placeholder="Prénom" value="'+esc(data.observer)+'"></label><div class="notice">Ton observateur relève tes résultats pendant l’activité.</div>';
+ $("guideNext").textContent="Continuer →";
+}
+function finish(label,rows){
+ var rec={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),name:name(),first:profile.first,initial:profile.initial,observer:data.observer,activity:activity,activityLabel:label,rows:rows,savedAt:new Date().toISOString()};
+ if(!data.saved){results.push(rec);saveResults();data.saved=true;localStorage.setItem(FLOWS,JSON.stringify(flows))}
+ $("guideCard").innerHTML='<div class="guide-number">BILAN</div><h3>Bravo, '+esc(name())+' !</h3><p>Voici le récapitulatif de ton activité.</p>'+rows.map(function(r){return '<div class="record-line"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'}).join("")+'<div class="notice">Ton résultat est enregistré sur cette tablette. Préviens ton professeur pour lui transmettre les résultats.</div><button id="backActivities" class="secondary">Retour aux activités</button> <button id="restartActivity">Recommencer</button>';
+ $("guideNext").disabled=true;$("guideNext").textContent="Terminé";
+ $("backActivities").onclick=function(){activity=null;renderHome()};
+ $("restartActivity").onclick=function(){if(confirm("Recommencer cette activité ?")){delete flows[activity];localStorage.setItem(FLOWS,JSON.stringify(flows));start(activity)}};
+}
+function vma(){
+ var total=teacher.fourth?4:3;
+ if(step===0){$("guideCard").innerHTML='<div class="guide-number">01 · CONSIGNES</div><h3>Le test des 3 minutes</h3><div class="test-track"><div class="track-circle"><span>200 m</span><small>8 plots</small></div><div class="plot-key"><b>8 plots espacés de 25 m</b><span>Franchis un maximum de plots en 3 minutes.</span></div></div><ol class="guide-list"><li>Place-toi au départ avec ton observateur.</li><li>Au signal du professeur, cours pendant 3 minutes.</li><li>Ton observateur compte les plots franchis.</li><li>À la fin, saisis le nombre de plots validés.</li></ol><div class="notice">Tu réaliseras '+total+' passages. '+(total===4?'Le 4e passage a été prévu par ton enseignant.':'Ton enseignant a prévu 3 passages.')+'</div>';$("guideNext").textContent="J’ai compris →";return}
+ if(step===1){observer();return}
+ if(step===2){
+  if(data.plots.length>=total){step=3;saveFlow();render();return}
+  $("guideCard").innerHTML='<div class="guide-number">PASSAGE '+(data.plots.length+1)+' SUR '+total+'</div><h3>Prépare-toi pour tes 3 minutes</h3><p>Ton observateur : <b>'+esc(data.observer)+'</b>. Mets-toi en place et attends le signal de départ du professeur.</p><div class="timer-display" id="timerDisplay">03:00</div><div class="timer-controls"><button id="timerStart">Démarrer le chronomètre</button><button id="timerReset" class="secondary">Réinitialiser</button></div><label>Nombre de plots franchis<input id="plotCount" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex. : 17"></label><p class="muted">Après les 3 minutes, saisis le nombre de plots comptés par ton observateur.</p>';
+  $("guideNext").textContent="Valider ce passage →";remaining=180;
+  function show(){if($("timerDisplay"))$("timerDisplay").textContent=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0")}
+  $("timerStart").onclick=function(){if(timer)return;timer=setInterval(function(){remaining=Math.max(0,remaining-1);show();if(remaining===0){stopTimer();alert("Les 3 minutes sont écoulées !")}},1000);$("timerStart").disabled=true};
+  $("timerReset").onclick=function(){stopTimer();remaining=180;show();$("timerStart").disabled=false};return
+ }
+ var best=data.plots.length?Math.max.apply(null,data.plots):0;
+ finish("Test de VMA",[["Identité",name()],["Observateur",data.observer],["Nombre de passages",data.plots.length],["Résultats",data.plots.map(function(n,i){return "P"+(i+1)+" : "+n+" plots ("+(n*25)+" m)"}).join(" · ")],["Meilleur résultat",best+" plots · "+(best*25)+" m"],["Vitesse indicative",best?(best*.5).toFixed(1).replace(".",",")+" km/h":"—"]]);
+}
+function run(){
+ if(step===0){$("guideCard").innerHTML='<div class="guide-number">01 · CONSIGNES</div><h3>Ta course de 1000 mètres</h3><p>Tu vas réaliser deux courses de 1000 m au cours du cycle. Respecte les consignes de départ, de sécurité et de circulation données par ton professeur.</p><div class="notice">Après chaque course, ton observateur relève ton temps. Tu le saisis ensuite dans ton carnet.</div>';$("guideNext").textContent="J’ai compris →";return}
+ if(step===1){observer();return}
+ if(step===2||step===3){var i=step-2;$("guideCard").innerHTML='<div class="guide-number">COURSE '+(i+1)+' SUR 2</div><h3>'+(i===0?"Première":"Deuxième")+' course de 1000 m</h3><p>Ton observateur <b>'+esc(data.observer)+'</b> relève ton temps à l’arrivée.</p><label>Ton temps (minutes:secondes)<input id="runTime" inputmode="numeric" placeholder="Ex. : 04:32" value="'+esc(data.times[i])+'"></label><label>Ton ressenti<select id="runFeeling"><option value="">Choisir…</option>'+["Facile","Modéré","Difficile","Très difficile"].map(function(v){return '<option '+(data.feelings[i]===v?"selected":"")+'>'+v+'</option>'}).join("")+'</select></label>';$("guideNext").textContent=i===0?"Valider la première course →":"Valider la deuxième course →";return}
+ finish("Course de 1000 m",[["Identité",name()],["Observateur",data.observer],["Course 1",data.times[0]],["Ressenti 1",data.feelings[0]||"Non renseigné"],["Course 2",data.times[1]],["Ressenti 2",data.feelings[1]||"Non renseigné"]]);
+}
+function vortex(){
+ if(step===0){$("guideCard").innerHTML='<div class="guide-number">01 · CONSIGNES</div><h3>Le lancer de vortex</h3><p>Tu réalises deux séries de trois lancers. Écoute les consignes de sécurité et de lancer données par ton professeur.</p><div class="notice">Ton observateur vérifie la validité de chaque essai et relève la distance selon l’organisation retenue.</div>';$("guideNext").textContent="J’ai compris →";return}
+ if(step===1){observer();return}
+ if(step===2||step===3){var s=step-2;$("guideCard").innerHTML='<div class="guide-number">SÉRIE '+(s+1)+' SUR 2</div><h3>'+ (s===0?"Tes trois premiers lancers":"Tes trois derniers lancers")+'</h3><p>Observateur : <b>'+esc(data.observer)+'</b>. Saisis la distance de chaque essai en mètres et coche les essais non valides.</p>'+[0,1,2].map(function(i){return '<div class="throw-entry"><label>Essai '+(i+1)+' · distance (m)<input class="vortexDistance" data-index="'+i+'" type="number" min="0" step=".1" placeholder="Ex. : 18,5" value="'+esc(data.throws[s][i])+'"></label><label class="checkline"><input class="vortexInvalid" data-index="'+i+'" type="checkbox" '+(data.invalid[s][i]?"checked":"")+'> Lancer non valide</label></div>'}).join("");$("guideNext").textContent=s===0?"Valider la première série →":"Valider la deuxième série →";return}
+ var valid=[];data.throws.forEach(function(arr,s){arr.forEach(function(v,i){if(v!==""&&!data.invalid[s][i]&&Number.isFinite(Number(v)))valid.push(Number(v))})});
+ finish("Lancer de vortex",[["Identité",name()],["Observateur",data.observer],["Série 1",data.throws[0].map(function(v,i){return "E"+(i+1)+" "+(v||"—")+(data.invalid[0][i]?" (non valide)":"")}).join(" · ")],["Série 2",data.throws[1].map(function(v,i){return "E"+(i+1)+" "+(v||"—")+(data.invalid[1][i]?" (non valide)":"")}).join(" · ")],["Meilleur lancer valide",valid.length?Math.max.apply(null,valid)+" m":"Aucun lancer valide"]]);
+}
+$("guideBack").onclick=function(){if(step>0){step--;saveFlow();render()}else{activity=null;renderHome()}};
+$("guideNext").onclick=function(){
+ if(!activity)return;
+ if(step===0){step=1;saveFlow();render();return}
+ if(step===1){var o=$("observerInput").value.trim();if(!o)return alert("Saisis le prénom de ton observateur.");if(o.toLocaleLowerCase("fr")===profile.first.toLocaleLowerCase("fr"))return alert("Saisis le prénom d’un autre élève.");data.observer=o;step=2;saveFlow();render();return}
+ if(activity==="vma"&&step===2){var p=$("plotCount").value;if(p===""||!Number.isInteger(Number(p))||Number(p)<0)return alert("Saisis un nombre entier de plots.");data.plots.push(Number(p));step=data.plots.length>=(teacher.fourth?4:3)?3:2;saveFlow();render();return}
+ if(activity==="run"&&(step===2||step===3)){var i=step-2,v=$("runTime").value.trim(),parts=v.split(":");if(parts.length!==2||!parts.every(function(x){return /^\\d+$/.test(x)})||Number(parts[1])>59)return alert("Saisis le temps au format minutes:secondes, par exemple 04:32.");data.times[i]=v;data.feelings[i]=$("runFeeling").value;step++;saveFlow();render();return}
+ if(activity==="vortex"&&(step===2||step===3)){var s=step-2,vals=Array.prototype.map.call(document.querySelectorAll(".vortexDistance"),function(x){return x.value.trim()});if(vals.some(function(v){return v!==""&&(!Number.isFinite(Number(v))||Number(v)<0)}))return alert("Vérifie les distances saisies.");data.throws[s]=vals;data.invalid[s]=Array.prototype.map.call(document.querySelectorAll(".vortexInvalid"),function(x){return x.checked});step++;saveFlow();render();return}
+};
+function renderResults(){
+ var box=$("activityResults");if(!box)return;
+ box.innerHTML=results.length?results.slice().reverse().map(function(r){return '<div class="result"><span><b>'+esc(r.name)+'</b> · '+esc(r.activityLabel)+' · '+new Date(r.savedAt).toLocaleString("fr-FR")+'</span></div>'}).join(""):'<p class="muted">Aucun résultat importé sur cet appareil.</p>';
+}
+function exportResults(){var a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(results,null,2)],{type:"application/json"}));a.href=u;a.download="resultats-combine-athletique.json";a.click();URL.revokeObjectURL(u)}
+function importResults(){ $("studentResultsFile").click()}
+$("exportStudentResults").onclick=exportResults;$("importStudentResults").onclick=importResults;
+$("studentResultsFile").onchange=async function(e){try{var arr=JSON.parse(await e.target.files[0].text());if(!Array.isArray(arr))throw 0;results=results.concat(arr);saveResults();renderResults();alert("Résultats importés.")}catch(err){alert("Fichier de résultats invalide.")}e.target.value=""};
+$("allowFourth").checked=!!teacher.fourth;
+$("allowFourth").onchange=function(){teacher.fourth=$("allowFourth").checked;localStorage.setItem(TEACHER,JSON.stringify(teacher));alert(teacher.fourth?"Le 4e passage est prévu pour les élèves sur cette tablette.":"Le test est limité à 3 passages sur cette tablette.")};
+document.querySelectorAll("[data-activity]").forEach(function(b){b.onclick=function(){start(b.dataset.activity)}});
+window.renderGuide=renderHome;
+renderHome();renderResults();
+})();

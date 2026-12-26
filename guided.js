@@ -5,8 +5,8 @@ var PROFILE="combi3e-profile-v4", FLOWS="combi3e-flows-v4", RESULTS="combi3e-res
 var profile=JSON.parse(localStorage.getItem(PROFILE)||"null")||{first:"",initial:""};
 var flows=JSON.parse(localStorage.getItem(FLOWS)||"{}");
 var results=JSON.parse(localStorage.getItem(RESULTS)||"[]");
-var teacher=JSON.parse(localStorage.getItem(TEACHER)||"null")||{session:"Séance 1",decision:"done"};
-if(!teacher.session)teacher.session="Séance 1";if(!teacher.decision)teacher.decision=teacher.fourth?"fourth":"done";
+var teacher=JSON.parse(localStorage.getItem(TEACHER)||"null")||{session:"Séance 1",decision:"done",vortexSession:"Séance 4"};
+if(!teacher.session)teacher.session="Séance 1";if(!teacher.decision)teacher.decision=teacher.fourth?"fourth":"done";if(!teacher.vortexSession)teacher.vortexSession="Séance 4";
 var activity=null,step=0,data={},timer=null,remaining=180;
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function name(){return profile.first+(profile.initial?" "+profile.initial+".":"")}
@@ -25,11 +25,11 @@ function start(a){
  if(a==="vma"&&!Array.isArray(data.plots))data.plots=[];
  if(a==="run"&&!Array.isArray(data.times))data.times=["",""];
  if(a==="run"&&!Array.isArray(data.feelings))data.feelings=["",""];
- if(a==="vortex"&&!Array.isArray(data.throws))data.throws=[["","",""],["","",""]];
- if(a==="vortex"&&!Array.isArray(data.invalid))data.invalid=[[false,false,false],[false,false,false]];
+ if(a==="vortex"&&!Array.isArray(data.throws))data.throws=Array(10).fill("");if(a==="vortex"&&data.throws.length!==10)data.throws=Array.from({length:10},(_,i)=>data.throws[i]||"");
+ if(a==="vortex"&&!Array.isArray(data.invalid))data.invalid=Array(10).fill(false);if(a==="vortex"&&data.invalid.length!==10)data.invalid=Array.from({length:10},(_,i)=>!!data.invalid[i]);
  $("activityMenu").hidden=true;$("activityFlow").hidden=false;render();
 }
-function steps(){return activity==="vma"?["Consignes","Observateur","Passages","Bilan"]:activity==="run"?["Consignes","Observateur","Course 1","Course 2","Bilan"]:["Consignes","Observateur","Série 1","Série 2","Bilan"]}
+function steps(){return activity==="vma"?["Consignes","Observateur","Passages","Bilan"]:activity==="run"?["Consignes","Observateur","Course 1","Course 2","Bilan"]:["Consignes","Observateur","10 lancers","Bilan"]}
 function title(){return activity==="vma"?"Test de VMA":activity==="run"?"Course de 1000 m":"Lancer de vortex"}
 function progress(){var ss=steps();$("guideProgressText").textContent="Étape "+Math.min(step+1,ss.length)+" sur "+ss.length+" · "+(ss[step]||"Bilan");$("guideProgress").style.width=Math.round(Math.min(step,ss.length-1)/(ss.length-1)*100)+"%";var locked=step===0||!!data.saved;$("guideBack").disabled=locked;$("guideBack").style.opacity=locked?".45":"1"}
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
@@ -76,9 +76,9 @@ function run(){
 function vortex(){
  if(step===0){$("guideCard").innerHTML='<div class="guide-number">01 · CONSIGNES</div><h3>Le lancer de vortex</h3><p>Tu réalises deux séries de trois lancers. Écoute les consignes de sécurité et de lancer données par ton professeur.</p><div class="notice">Ton observateur vérifie la validité de chaque essai et relève la distance selon l’organisation retenue.</div>';$("guideNext").textContent="J’ai compris →";return}
  if(step===1){observer();return}
- if(step===2||step===3){var s=step-2;$("guideCard").innerHTML='<div class="guide-number">SÉRIE '+(s+1)+' SUR 2</div><h3>'+ (s===0?"Tes trois premiers lancers":"Tes trois derniers lancers")+'</h3><p>Observateur : <b>'+esc(data.observer)+'</b>. Saisis la distance de chaque essai en mètres et coche les essais non valides.</p>'+[0,1,2].map(function(i){return '<div class="throw-entry"><label>Essai '+(i+1)+' · distance (m)<input class="vortexDistance" data-index="'+i+'" type="number" min="0" step=".1" placeholder="Ex. : 18,5" value="'+esc(data.throws[s][i])+'"></label><label class="checkline"><input class="vortexInvalid" data-index="'+i+'" type="checkbox" '+(data.invalid[s][i]?"checked":"")+'> Lancer non valide</label></div>'}).join("");$("guideNext").textContent=s===0?"Valider la première série →":"Valider la deuxième série →";return}
- var valid=[];data.throws.forEach(function(arr,s){arr.forEach(function(v,i){if(v!==""&&!data.invalid[s][i]&&Number.isFinite(Number(v)))valid.push(Number(v))})});
- finish("Lancer de vortex",[["Identité",name()],["Observateur",data.observer],["Série 1",data.throws[0].map(function(v,i){return "E"+(i+1)+" "+(v||"—")+(data.invalid[0][i]?" (non valide)":"")}).join(" · ")],["Série 2",data.throws[1].map(function(v,i){return "E"+(i+1)+" "+(v||"—")+(data.invalid[1][i]?" (non valide)":"")}).join(" · ")],["Meilleur lancer valide",valid.length?Math.max.apply(null,valid)+" m":"Aucun lancer valide"]]);
+ if(step===2){var mode=teacher.vortexSession==="Séance 5"?"avec élan":"sans élan";$("guideCard").innerHTML='<div class="guide-number">PRISE DE PERFORMANCE · 10 LANCERS</div><h3>10 lancers de vortex '+mode+'</h3><p>Observateur : <b>'+esc(data.observer)+'</b>. Saisis la distance de chacun de tes 10 lancers en mètres et coche les essais non valides. Respecte les consignes de sécurité et la zone de lancer.</p>'+Array.from({length:10},function(_,i){return '<div class="throw-entry"><label>Lancer '+(i+1)+' · distance (m)<input class="vortexDistance" data-index="'+i+'" type="number" min="0" step=".1" placeholder="Ex. : 18,5" value="'+esc(data.throws[i])+'"></label><label class="checkline"><input class="vortexInvalid" data-index="'+i+'" type="checkbox" '+(data.invalid[i]?"checked":"")+'> Lancer non valide</label></div>'}).join("");$("guideNext").textContent="Enregistrer mes 10 lancers →";return}
+ var valid=[];data.throws.forEach(function(v,i){if(v!==""&&!data.invalid[i]&&Number.isFinite(Number(v)))valid.push(Number(v))});
+ finish("Vortex · "+(teacher.vortexSession==="Séance 5"?"avec élan":"sans élan"),[["Identité",name()],["Observateur",data.observer],["Modalité",teacher.vortexSession==="Séance 5"?"Avec élan":"Sans élan"],["10 lancers",data.throws.map(function(v,i){return "L"+(i+1)+" : "+(v||"—")+(data.invalid[i]?" (non valide)":"")}).join(" · ")],["Meilleur lancer valide",valid.length?Math.max.apply(null,valid)+" m":"Aucun lancer valide"]]);
 }
 $("guideBack").onclick=function(){if(step>0){step--;saveFlow();render()}else{activity=null;renderHome()}};
 $("guideNext").onclick=function(){
@@ -87,7 +87,7 @@ $("guideNext").onclick=function(){
  if(step===1){var o=$("observerInput").value.trim();if(!o)return alert("Saisis le prénom de ton observateur.");if(o.toLocaleLowerCase("fr")===profile.first.toLocaleLowerCase("fr"))return alert("Saisis le prénom d’un autre élève.");data.observer=o;step=2;saveFlow();render();return}
  if(activity==="vma"&&step===2){var p=$("plotCount").value;if(p===""||!Number.isInteger(Number(p))||Number(p)<0)return alert("Saisis un nombre entier de plots.");data.plots.push(Number(p));if(data.plots.length===3&&teacher.decision==="fourth"){step=2}else if(data.plots.length>=3){step=3}else{step=2}saveFlow();render();return}
  if(activity==="run"&&(step===2||step===3)){var i=step-2,v=$("runTime").value.trim(),parts=v.split(":");if(parts.length!==2||!parts.every(function(x){return /^\\d+$/.test(x)})||Number(parts[1])>59)return alert("Saisis le temps au format minutes:secondes, par exemple 04:32.");data.times[i]=v;data.feelings[i]=$("runFeeling").value;step++;saveFlow();render();return}
- if(activity==="vortex"&&(step===2||step===3)){var s=step-2,vals=Array.prototype.map.call(document.querySelectorAll(".vortexDistance"),function(x){return x.value.trim()});if(vals.some(function(v){return v!==""&&(!Number.isFinite(Number(v))||Number(v)<0)}))return alert("Vérifie les distances saisies.");data.throws[s]=vals;data.invalid[s]=Array.prototype.map.call(document.querySelectorAll(".vortexInvalid"),function(x){return x.checked});step++;saveFlow();render();return}
+ if(activity==="vortex"&&step===2){var vals=Array.prototype.map.call(document.querySelectorAll(".vortexDistance"),function(x){return x.value.trim()});if(vals.some(function(v){return v!==""&&(!Number.isFinite(Number(v))||Number(v)<0)}))return alert("Vérifie les distances saisies.");if(vals.every(function(v){return v===""}))return alert("Saisis au moins une distance.");data.throws=vals;data.invalid=Array.prototype.map.call(document.querySelectorAll(".vortexInvalid"),function(x){return x.checked});step=3;saveFlow();render();return}
 };
 function renderResults(){
  var box=$("activityResults");if(!box)return;
@@ -97,13 +97,14 @@ function exportResults(){var a=document.createElement("a"),u=URL.createObjectURL
 function importResults(){ $("studentResultsFile").click()}
 $("exportStudentResults").onclick=exportResults;$("importStudentResults").onclick=importResults;
 $("studentResultsFile").onchange=async function(e){try{var arr=JSON.parse(await e.target.files[0].text());if(!Array.isArray(arr))throw 0;results=results.concat(arr);saveResults();renderResults();alert("Résultats importés.")}catch(err){alert("Fichier de résultats invalide.")}e.target.value=""};
-function renderTeacherDecision(){ $("vmaSession").value=teacher.session||"Séance 1";var radio=document.querySelector('input[name="vmaDecision"][value="'+(teacher.decision||"done")+'"]');if(radio)radio.checked=true;}
+function renderTeacherDecision(){ $("vmaSession").value=teacher.session||"Séance 1";var vs=$("vortexSession");if(vs)vs.value=teacher.vortexSession||"Séance 4";var radio=document.querySelector('input[name="vmaDecision"][value="'+(teacher.decision||"done")+'"]');if(radio)radio.checked=true;}
 $("vmaSession").onchange=function(){teacher.session=$("vmaSession").value;localStorage.setItem(TEACHER,JSON.stringify(teacher))};
 document.querySelectorAll('input[name="vmaDecision"]').forEach(function(r){r.onchange=function(){teacher.decision=r.value;localStorage.setItem(TEACHER,JSON.stringify(teacher))}});
+var vortexSessionSelect=$("vortexSession");if(vortexSessionSelect)vortexSessionSelect.onchange=function(){teacher.vortexSession=vortexSessionSelect.value;localStorage.setItem(TEACHER,JSON.stringify(teacher))};
 renderTeacherDecision();
-$("exportTeacherConfig").onclick=function(){teacher.session=$("vmaSession").value;teacher.decision=document.querySelector('input[name="vmaDecision"]:checked')?.value||"done";var a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify({version:2,session:teacher.session,decision:teacher.decision},null,2)],{type:"application/json"}));a.href=u;a.download="reglage-seance-vma.json";a.click();URL.revokeObjectURL(u)};
+$("exportTeacherConfig").onclick=function(){teacher.session=$("vmaSession").value;teacher.decision=document.querySelector('input[name="vmaDecision"]:checked')?.value||"done";var a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify({version:3,session:teacher.session,decision:teacher.decision,vortexSession:teacher.vortexSession},null,2)],{type:"application/json"}));a.href=u;a.download="reglage-seance-vma.json";a.click();URL.revokeObjectURL(u)};
 $("importTeacherConfig").onclick=function(){$("teacherConfigFile").click()};
-$("teacherConfigFile").onchange=async function(e){try{var c=JSON.parse(await e.target.files[0].text());if(!["done","fourth"].includes(c.decision))throw 0;teacher={session:c.session||"Séance 1",decision:c.decision};localStorage.setItem(TEACHER,JSON.stringify(teacher));renderTeacherDecision();alert("Réglage de séance importé.")}catch(err){alert("Fichier de réglage invalide.")}e.target.value=""};
+$("teacherConfigFile").onchange=async function(e){try{var c=JSON.parse(await e.target.files[0].text());if(!["done","fourth"].includes(c.decision))throw 0;teacher={session:c.session||"Séance 1",decision:c.decision,vortexSession:c.vortexSession||"Séance 4"};localStorage.setItem(TEACHER,JSON.stringify(teacher));renderTeacherDecision();alert("Réglage de séance importé.")}catch(err){alert("Fichier de réglage invalide.")}e.target.value=""};
 document.querySelectorAll("[data-activity]").forEach(function(b){b.onclick=function(){start(b.dataset.activity)}});
 window.renderGuide=renderHome;
 renderHome();renderResults();

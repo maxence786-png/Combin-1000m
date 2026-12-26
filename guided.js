@@ -7,20 +7,36 @@ var flows=JSON.parse(localStorage.getItem(FLOWS)||"{}");
 var results=JSON.parse(localStorage.getItem(RESULTS)||"[]");
 var teacher=JSON.parse(localStorage.getItem(TEACHER)||"null")||{session:"Séance 1",decision:"done",vortexSession:"Séance 4"};
 if(!teacher.session)teacher.session="Séance 1";if(!teacher.decision)teacher.decision=teacher.fourth?"fourth":"done";if(!teacher.vortexSession)teacher.vortexSession="Séance 4";
-var activity=null,step=0,data={},timer=null,remaining=180;
+var activity=null,step=0,data={},timer=null,remaining=180,flowKey="",currentSession=1;
+var SESSION_PROGRESS="combi3e-session-progress-v1";
+var sessionProgress=JSON.parse(localStorage.getItem(SESSION_PROGRESS)||"null")||{current:1,completed:{}};
+function saveSessionProgress(){localStorage.setItem(SESSION_PROGRESS,JSON.stringify(sessionProgress));}
+function sessionActivity(n){return n===1?"vma":(n===2||n===3)?"run":(n===4||n===5)?"vortex":null;}
+function sessionTitle(n){return ["","Test VMA – 3 minutes","Course de 1000 m – séance 1","Course de 1000 m – séance 2","Vortex – 10 lancers sans élan","Vortex – 10 lancers avec élan","Enchaînement du combiné et projet","Évaluation du combiné","Bilan et finalisation"][n]||"Cycle terminé";}
+function renderSessionHome(){
+ currentSession=Math.min(8,Math.max(1,Number(sessionProgress.current)||1));var n=currentSession,detail;
+ if(n>8)detail="<div class=\"notice\">Félicitations ! Tu as validé les 8 séances du cycle.</div>";
+ else {var desc=n===1?"Réalise le test de 3 minutes sur le parcours de 200 m.":(n===2||n===3)?"Réalise les deux courses de 1000 m et renseigne tes temps et ressentis.":n===4?"Réalise 10 lancers de vortex sans élan.":n===5?"Réalise 10 lancers de vortex avec élan.":n===6?"Prépare ton enchaînement et formalise ton projet avec ton professeur.":n===7?"Réalise l’évaluation du combiné selon les consignes de ton professeur.":"Termine ton évaluation et fais le bilan de tes performances.";
+ detail="<div class=\"session-step\"><div class=\"guide-number\">PARCOURS DU CYCLE · SÉANCE "+n+" / 8</div><h3>"+esc(sessionTitle(n))+"</h3><p>"+desc+"</p><div class=\"session-actions\">"+(sessionActivity(n)?"<button id=\"startCurrentSession\">Commencer la séance →</button>":"<button id=\"validateCurrentSession\">Valider ma séance →</button>")+" <button id=\"absentCurrentSession\" class=\"secondary\">Absent au dernier cours</button></div></div>";}
+ $("studentWelcome").innerHTML+="<div class=\"session-gate\">"+detail+"</div>";$("activityMenu").hidden=true;
+ var b=$("startCurrentSession");if(b)b.onclick=function(){start(sessionActivity(n));};
+ b=$("validateCurrentSession");if(b)b.onclick=function(){if(confirm("Confirmer que tu as réalisé la séance et passer à la suivante ?")){sessionProgress.completed[n]={status:"validated",at:new Date().toISOString()};sessionProgress.current=n+1;saveSessionProgress();renderHome();}};
+ b=$("absentCurrentSession");if(b)b.onclick=function(){if(confirm("Confirmer ton absence au dernier cours ? La séance sera passée sans résultat.")){sessionProgress.completed[n]={status:"absent",at:new Date().toISOString()};sessionProgress.current=n+1;saveSessionProgress();renderHome();}};
+}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function name(){return profile.first+(profile.initial?" "+profile.initial+".":"")}
 function saveProfile(){localStorage.setItem(PROFILE,JSON.stringify(profile))}
-function saveFlow(){data.step=step;flows[activity]=data;localStorage.setItem(FLOWS,JSON.stringify(flows))}
+function saveFlow(){data.step=step;flows[flowKey]=data;localStorage.setItem(FLOWS,JSON.stringify(flows))}
 function saveResults(){localStorage.setItem(RESULTS,JSON.stringify(results))}
 function renderHome(){
  $("activityFlow").hidden=true;$("activityMenu").hidden=false;
  $("studentWelcome").innerHTML='<div class="guide-number">MON IDENTITÉ</div><h3>'+(profile.first?'Bonjour, '+esc(name())+' !':'Bienvenue !')+'</h3><p>'+(profile.first?'Ton identité est enregistrée sur cette tablette.':'Renseigne ton prénom et la première lettre de ton nom de famille pour commencer.')+'</p><div class="identity-fields"><label>Mon prénom<input id="profileFirst" maxlength="30" autocomplete="given-name" placeholder="Ex. : Lucas" value="'+esc(profile.first)+'"></label><label>Première lettre de mon nom<input id="profileInitial" maxlength="1" autocapitalize="characters" placeholder="Ex. : M" value="'+esc(profile.initial)+'"></label><button id="saveIdentity">'+(profile.first?'Modifier mon identité':'Valider mon identité')+'</button></div>';
  $("saveIdentity").onclick=function(){var f=$("profileFirst").value.trim(),i=$("profileInitial").value.trim().replace(/[^a-zA-ZÀ-ÿ]/g,"").slice(0,1).toUpperCase();if(!f||!i)return alert("Renseigne ton prénom et la première lettre de ton nom.");profile={first:f,initial:i};saveProfile();renderHome()};
+ renderSessionHome();
 }
 function start(a){
  if(!profile.first||!profile.initial){alert("Renseigne d’abord ton identité.");return}
- activity=a;data=flows[a]||{};step=Number.isInteger(data.step)?data.step:0;
+ activity=a;currentSession=Math.min(8,Math.max(1,Number(sessionProgress.current)||1));if(sessionActivity(currentSession)!==a)return alert("Cette activité n’est pas prévue pour la séance actuellement débloquée.");flowKey="s"+currentSession+"_"+a;data=flows[flowKey]||{};step=Number.isInteger(data.step)?data.step:0;
  if(!data.observer)data.observer="";
  if(a==="vma"&&!Array.isArray(data.plots))data.plots=[];
  if(a==="run"&&!Array.isArray(data.times))data.times=["",""];
@@ -45,11 +61,11 @@ function observer(){
 }
 function finish(label,rows){
  var rec={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),name:name(),first:profile.first,initial:profile.initial,observer:data.observer,activity:activity,activityLabel:label,rows:rows,savedAt:new Date().toISOString()};
- if(!data.saved){results.push(rec);saveResults();data.saved=true;data.step=step;flows[activity]=data;localStorage.setItem(FLOWS,JSON.stringify(flows))}
+ if(!data.saved){results.push(rec);saveResults();data.saved=true;data.step=step;flows[flowKey]=data;localStorage.setItem(FLOWS,JSON.stringify(flows));sessionProgress.completed[currentSession]={status:"validated",at:new Date().toISOString(),activity:label};sessionProgress.current=currentSession+1;saveSessionProgress();}
  $("guideCard").innerHTML='<div class="guide-number">BILAN</div><h3>Bravo, '+esc(name())+' !</h3><p>Voici le récapitulatif de ton activité.</p>'+rows.map(function(r){return '<div class="record-line"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'}).join("")+'<div class="notice">Ton résultat est enregistré sur cette tablette. Préviens ton professeur pour lui transmettre les résultats.</div><button id="backActivities" class="secondary">Retour aux activités</button> <button id="restartActivity">Recommencer</button>';
  $("guideNext").disabled=true;$("guideNext").textContent="Terminé";
  $("backActivities").onclick=function(){activity=null;renderHome()};
- $("restartActivity").onclick=function(){if(confirm("Recommencer cette activité ?")){delete flows[activity];localStorage.setItem(FLOWS,JSON.stringify(flows));start(activity)}};
+ $("restartActivity").onclick=function(){if(confirm("Recommencer cette séance ?")){delete flows[flowKey];localStorage.setItem(FLOWS,JSON.stringify(flows));start(activity)}};
 }
 function vma(){
  var total=teacher.decision==="fourth"?4:3;
@@ -76,9 +92,9 @@ function run(){
 function vortex(){
  if(step===0){$("guideCard").innerHTML='<div class="guide-number">01 · CONSIGNES</div><h3>Le lancer de vortex</h3><p>Tu réalises deux séries de trois lancers. Écoute les consignes de sécurité et de lancer données par ton professeur.</p><div class="notice">Ton observateur vérifie la validité de chaque essai et relève la distance selon l’organisation retenue.</div>';$("guideNext").textContent="J’ai compris →";return}
  if(step===1){observer();return}
- if(step===2){var mode=teacher.vortexSession==="Séance 5"?"avec élan":"sans élan";$("guideCard").innerHTML='<div class="guide-number">PRISE DE PERFORMANCE · 10 LANCERS</div><h3>10 lancers de vortex '+mode+'</h3><p>Observateur : <b>'+esc(data.observer)+'</b>. Saisis la distance de chacun de tes 10 lancers en mètres et coche les essais non valides. Respecte les consignes de sécurité et la zone de lancer.</p>'+Array.from({length:10},function(_,i){return '<div class="throw-entry"><label>Lancer '+(i+1)+' · distance (m)<input class="vortexDistance" data-index="'+i+'" type="number" min="0" step=".1" placeholder="Ex. : 18,5" value="'+esc(data.throws[i])+'"></label><label class="checkline"><input class="vortexInvalid" data-index="'+i+'" type="checkbox" '+(data.invalid[i]?"checked":"")+'> Lancer non valide</label></div>'}).join("");$("guideNext").textContent="Enregistrer mes 10 lancers →";return}
+ if(step===2){var mode=currentSession===5?"avec élan":"sans élan";$("guideCard").innerHTML='<div class="guide-number">PRISE DE PERFORMANCE · 10 LANCERS</div><h3>10 lancers de vortex '+mode+'</h3><p>Observateur : <b>'+esc(data.observer)+'</b>. Saisis la distance de chacun de tes 10 lancers en mètres et coche les essais non valides. Respecte les consignes de sécurité et la zone de lancer.</p>'+Array.from({length:10},function(_,i){return '<div class="throw-entry"><label>Lancer '+(i+1)+' · distance (m)<input class="vortexDistance" data-index="'+i+'" type="number" min="0" step=".1" placeholder="Ex. : 18,5" value="'+esc(data.throws[i])+'"></label><label class="checkline"><input class="vortexInvalid" data-index="'+i+'" type="checkbox" '+(data.invalid[i]?"checked":"")+'> Lancer non valide</label></div>'}).join("");$("guideNext").textContent="Enregistrer mes 10 lancers →";return}
  var valid=[];data.throws.forEach(function(v,i){if(v!==""&&!data.invalid[i]&&Number.isFinite(Number(v)))valid.push(Number(v))});
- finish("Vortex · "+(teacher.vortexSession==="Séance 5"?"avec élan":"sans élan"),[["Identité",name()],["Observateur",data.observer],["Modalité",teacher.vortexSession==="Séance 5"?"Avec élan":"Sans élan"],["10 lancers",data.throws.map(function(v,i){return "L"+(i+1)+" : "+(v||"—")+(data.invalid[i]?" (non valide)":"")}).join(" · ")],["Meilleur lancer valide",valid.length?Math.max.apply(null,valid)+" m":"Aucun lancer valide"]]);
+ finish("Vortex · "+(currentSession===5?"avec élan":"sans élan"),[["Identité",name()],["Observateur",data.observer],["Modalité",currentSession===5?"Avec élan":"Sans élan"],["10 lancers",data.throws.map(function(v,i){return "L"+(i+1)+" : "+(v||"—")+(data.invalid[i]?" (non valide)":"")}).join(" · ")],["Meilleur lancer valide",valid.length?Math.max.apply(null,valid)+" m":"Aucun lancer valide"]]);
 }
 $("guideBack").onclick=function(){if(step>0){step--;saveFlow();render()}else{activity=null;renderHome()}};
 $("guideNext").onclick=function(){

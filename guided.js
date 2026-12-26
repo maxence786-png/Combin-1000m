@@ -5,7 +5,7 @@ var PROFILE="combi3e-profile-v4", FLOWS="combi3e-flows-v4", RESULTS="combi3e-res
 var profile=JSON.parse(localStorage.getItem(PROFILE)||"null")||{first:"",initial:""};
 var flows=JSON.parse(localStorage.getItem(FLOWS)||"{}");
 var results=JSON.parse(localStorage.getItem(RESULTS)||"[]");
-var teacher=JSON.parse(localStorage.getItem(TEACHER)||"null")||{fourth:false};
+var teacher=JSON.parse(localStorage.getItem(TEACHER)||"null")||{session:"Séance 1",decision:"done"};\nif(!teacher.session)teacher.session="Séance 1";if(!teacher.decision)teacher.decision=teacher.fourth?"fourth":"done";
 var activity=null,step=0,data={},timer=null,remaining=180;
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function name(){return profile.first+(profile.initial?" "+profile.initial+".":"")}
@@ -51,11 +51,11 @@ function finish(label,rows){
  $("restartActivity").onclick=function(){if(confirm("Recommencer cette activité ?")){delete flows[activity];localStorage.setItem(FLOWS,JSON.stringify(flows));start(activity)}};
 }
 function vma(){
- var total=teacher.fourth?4:3;
- if(step===0){$("guideCard").innerHTML='<div class="guide-number">01 · CONSIGNES</div><h3>Le test des 3 minutes</h3><div class="test-track"><div class="track-circle"><span>200 m</span><small>8 plots</small></div><div class="plot-key"><b>8 plots espacés de 25 m</b><span>Franchis un maximum de plots en 3 minutes.</span></div></div><ol class="guide-list"><li>Place-toi au départ avec ton observateur.</li><li>Au signal du professeur, cours pendant 3 minutes.</li><li>Ton observateur compte les plots franchis.</li><li>À la fin, saisis le nombre de plots validés.</li></ol><div class="notice">Tu réaliseras '+total+' passages. '+(total===4?'Le 4e passage a été prévu par ton enseignant.':'Ton enseignant a prévu 3 passages.')+'</div>';$("guideNext").textContent="J’ai compris →";return}
+ var total=teacher.decision==="fourth"?4:3;
+ if(step===0){$("guideCard").innerHTML='<div class="guide-number">01 · CONSIGNES</div><h3>Le test des 3 minutes</h3><div class="test-track"><div class="track-circle"><span>200 m</span><small>8 plots</small></div><div class="plot-key"><b>8 plots espacés de 25 m</b><span>Franchis un maximum de plots en 3 minutes.</span></div></div><ol class="guide-list"><li>Place-toi au départ avec ton observateur.</li><li>Au signal du professeur, cours pendant 3 minutes.</li><li>Ton observateur compte les plots franchis.</li><li>À la fin, saisis le nombre de plots validés.</li></ol><div class="notice">Tu réaliseras 3 passages. '+(teacher.decision==='fourth'?'Ton enseignant a choisi un 4e passage pour cette séance.':'Ton enseignant a choisi « Test terminé » après les 3 passages.')+'</div>';$("guideNext").textContent="J’ai compris →";return}
  if(step===1){observer();return}
  if(step===2){
-  if(data.plots.length>=total){step=3;saveFlow();render();return}
+  if(data.plots.length>=3&&teacher.decision==="done"){step=3;saveFlow();render();return}\n  if(data.plots.length>=4){step=3;saveFlow();render();return}
   $("guideCard").innerHTML='<div class="guide-number">PASSAGE '+(data.plots.length+1)+' SUR '+total+'</div><h3>Prépare-toi pour tes 3 minutes</h3><p>Ton observateur : <b>'+esc(data.observer)+'</b>. Mets-toi en place et attends le signal de départ du professeur.</p><div class="timer-display" id="timerDisplay">03:00</div><div class="timer-controls"><button id="timerStart">Démarrer le chronomètre</button><button id="timerReset" class="secondary">Réinitialiser</button></div><label>Nombre de plots franchis<input id="plotCount" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex. : 17"></label><p class="muted">Après les 3 minutes, saisis le nombre de plots comptés par ton observateur.</p>';
   $("guideNext").textContent="Valider ce passage →";remaining=180;
   function show(){if($("timerDisplay"))$("timerDisplay").textContent=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0")}
@@ -83,7 +83,7 @@ $("guideNext").onclick=function(){
  if(!activity)return;
  if(step===0){step=1;saveFlow();render();return}
  if(step===1){var o=$("observerInput").value.trim();if(!o)return alert("Saisis le prénom de ton observateur.");if(o.toLocaleLowerCase("fr")===profile.first.toLocaleLowerCase("fr"))return alert("Saisis le prénom d’un autre élève.");data.observer=o;step=2;saveFlow();render();return}
- if(activity==="vma"&&step===2){var p=$("plotCount").value;if(p===""||!Number.isInteger(Number(p))||Number(p)<0)return alert("Saisis un nombre entier de plots.");data.plots.push(Number(p));step=data.plots.length>=(teacher.fourth?4:3)?3:2;saveFlow();render();return}
+ if(activity==="vma"&&step===2){var p=$("plotCount").value;if(p===""||!Number.isInteger(Number(p))||Number(p)<0)return alert("Saisis un nombre entier de plots.");data.plots.push(Number(p));if(data.plots.length===3&&teacher.decision==="fourth"){step=2}else if(data.plots.length>=3){step=3}else{step=2}saveFlow();render();return}
  if(activity==="run"&&(step===2||step===3)){var i=step-2,v=$("runTime").value.trim(),parts=v.split(":");if(parts.length!==2||!parts.every(function(x){return /^\\d+$/.test(x)})||Number(parts[1])>59)return alert("Saisis le temps au format minutes:secondes, par exemple 04:32.");data.times[i]=v;data.feelings[i]=$("runFeeling").value;step++;saveFlow();render();return}
  if(activity==="vortex"&&(step===2||step===3)){var s=step-2,vals=Array.prototype.map.call(document.querySelectorAll(".vortexDistance"),function(x){return x.value.trim()});if(vals.some(function(v){return v!==""&&(!Number.isFinite(Number(v))||Number(v)<0)}))return alert("Vérifie les distances saisies.");data.throws[s]=vals;data.invalid[s]=Array.prototype.map.call(document.querySelectorAll(".vortexInvalid"),function(x){return x.checked});step++;saveFlow();render();return}
 };
@@ -95,11 +95,7 @@ function exportResults(){var a=document.createElement("a"),u=URL.createObjectURL
 function importResults(){ $("studentResultsFile").click()}
 $("exportStudentResults").onclick=exportResults;$("importStudentResults").onclick=importResults;
 $("studentResultsFile").onchange=async function(e){try{var arr=JSON.parse(await e.target.files[0].text());if(!Array.isArray(arr))throw 0;results=results.concat(arr);saveResults();renderResults();alert("Résultats importés.")}catch(err){alert("Fichier de résultats invalide.")}e.target.value=""};
-$("allowFourth").checked=!!teacher.fourth;
-$("allowFourth").onchange=function(){teacher.fourth=$("allowFourth").checked;localStorage.setItem(TEACHER,JSON.stringify(teacher));alert(teacher.fourth?"Le 4e passage est prévu pour les élèves sur cette tablette.":"Le test est limité à 3 passages sur cette tablette.")};
-$("exportTeacherConfig").onclick=function(){var a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify({version:1,fourthPass:!!teacher.fourth},null,2)],{type:"application/json"}));a.href=u;a.download="reglage-professeur-combine.json";a.click();URL.revokeObjectURL(u)};
-$("importTeacherConfig").onclick=function(){$("teacherConfigFile").click()};
-$("teacherConfigFile").onchange=async function(e){try{var c=JSON.parse(await e.target.files[0].text());if(typeof c.fourthPass!=="boolean")throw 0;teacher.fourth=c.fourthPass;localStorage.setItem(TEACHER,JSON.stringify(teacher));$("allowFourth").checked=teacher.fourth;alert("Réglage professeur importé.")}catch(err){alert("Fichier de réglage invalide.")}e.target.value=""};
+function renderTeacherDecision(){ $("vmaSession").value=teacher.session||"Séance 1";var radio=document.querySelector('input[name="vmaDecision"][value="'+(teacher.decision||"done")+'"]');if(radio)radio.checked=true;}\n$("vmaSession").onchange=function(){teacher.session=$("vmaSession").value;localStorage.setItem(TEACHER,JSON.stringify(teacher))};\ndocument.querySelectorAll('input[name="vmaDecision"]').forEach(function(r){r.onchange=function(){teacher.decision=r.value;localStorage.setItem(TEACHER,JSON.stringify(teacher))}});\nrenderTeacherDecision();\n$("exportTeacherConfig").onclick=function(){teacher.session=$("vmaSession").value;teacher.decision=document.querySelector('input[name="vmaDecision"]:checked')?.value||"done";var a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify({version:2,session:teacher.session,decision:teacher.decision},null,2)],{type:"application/json"}));a.href=u;a.download="reglage-seance-vma.json";a.click();URL.revokeObjectURL(u)};\n$("importTeacherConfig").onclick=function(){$("teacherConfigFile").click()};\n$("teacherConfigFile").onchange=async function(e){try{var c=JSON.parse(await e.target.files[0].text());if(!["done","fourth"].includes(c.decision))throw 0;teacher={session:c.session||"Séance 1",decision:c.decision};localStorage.setItem(TEACHER,JSON.stringify(teacher));renderTeacherDecision();alert("Réglage de séance importé.")}catch(err){alert("Fichier de réglage invalide.")}e.target.value=""};
 document.querySelectorAll("[data-activity]").forEach(function(b){b.onclick=function(){start(b.dataset.activity)}});
 window.renderGuide=renderHome;
 renderHome();renderResults();

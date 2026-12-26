@@ -30,7 +30,7 @@ function start(a){
 }
 function steps(){return activity==="vma"?["Consignes","Observateur","Passages","Bilan"]:activity==="run"?["Consignes","Observateur","Course 1","Course 2","Bilan"]:["Consignes","Observateur","Série 1","Série 2","Bilan"]}
 function title(){return activity==="vma"?"Test de VMA":activity==="run"?"Course de 1000 m":"Lancer de vortex"}
-function progress(){var ss=steps();$("guideProgressText").textContent="Étape "+(step+1)+" sur "+ss.length+" · "+(ss[step]||"Bilan");$("guideProgress").style.width=Math.round(step/(ss.length-1)*100)+"%";$("guideBack").disabled=step===0;$("guideBack").style.opacity=step===0?".45":"1"}
+function progress(){var ss=steps();$("guideProgressText").textContent="Étape "+Math.min(step+1,ss.length)+" sur "+ss.length+" · "+(ss[step]||"Bilan");$("guideProgress").style.width=Math.round(Math.min(step,ss.length-1)/(ss.length-1)*100)+"%";var locked=step===0||!!data.saved;$("guideBack").disabled=locked;$("guideBack").style.opacity=locked?".45":"1"}
 function stopTimer(){if(timer){clearInterval(timer);timer=null}}
 function render(){
  stopTimer();progress();
@@ -44,7 +44,7 @@ function observer(){
 }
 function finish(label,rows){
  var rec={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),name:name(),first:profile.first,initial:profile.initial,observer:data.observer,activity:activity,activityLabel:label,rows:rows,savedAt:new Date().toISOString()};
- if(!data.saved){results.push(rec);saveResults();data.saved=true;localStorage.setItem(FLOWS,JSON.stringify(flows))}
+ if(!data.saved){results.push(rec);saveResults();data.saved=true;data.step=step;flows[activity]=data;localStorage.setItem(FLOWS,JSON.stringify(flows))}
  $("guideCard").innerHTML='<div class="guide-number">BILAN</div><h3>Bravo, '+esc(name())+' !</h3><p>Voici le récapitulatif de ton activité.</p>'+rows.map(function(r){return '<div class="record-line"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'}).join("")+'<div class="notice">Ton résultat est enregistré sur cette tablette. Préviens ton professeur pour lui transmettre les résultats.</div><button id="backActivities" class="secondary">Retour aux activités</button> <button id="restartActivity">Recommencer</button>';
  $("guideNext").disabled=true;$("guideNext").textContent="Terminé";
  $("backActivities").onclick=function(){activity=null;renderHome()};

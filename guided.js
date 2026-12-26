@@ -14,7 +14,7 @@ function saveSessionProgress(){localStorage.setItem(SESSION_PROGRESS,JSON.string
 function sessionActivity(n){return n===1?"vma":(n===2||n===3)?"run":(n===4||n===5)?"vortex":null;}
 function sessionTitle(n){return ["","Test VMA – 3 minutes","Course de 1000 m – séance 1","Course de 1000 m – séance 2","Vortex – 10 lancers sans élan","Vortex – 10 lancers avec élan","Enchaînement du combiné et projet","Évaluation du combiné","Bilan et finalisation"][n]||"Cycle terminé";}
 function renderSessionHome(){
- currentSession=Math.min(8,Math.max(1,Number(sessionProgress.current)||1));var n=currentSession,detail;
+ var owner=(profile.first+"|"+profile.initial).toLocaleLowerCase("fr");if(sessionProgress.owner&&sessionProgress.owner!==owner){sessionProgress={current:1,completed:{},owner:owner};saveSessionProgress();}else if(!sessionProgress.owner&&owner){sessionProgress.owner=owner;saveSessionProgress();}currentSession=Math.min(9,Math.max(1,Number(sessionProgress.current)||1));var n=currentSession,detail;
  if(n>8)detail="<div class=\"notice\">Félicitations ! Tu as validé les 8 séances du cycle.</div>";
  else {var desc=n===1?"Réalise le test de 3 minutes sur le parcours de 200 m.":(n===2||n===3)?"Réalise les deux courses de 1000 m et renseigne tes temps et ressentis.":n===4?"Réalise 10 lancers de vortex sans élan.":n===5?"Réalise 10 lancers de vortex avec élan.":n===6?"Prépare ton enchaînement et formalise ton projet avec ton professeur.":n===7?"Réalise l’évaluation du combiné selon les consignes de ton professeur.":"Termine ton évaluation et fais le bilan de tes performances.";
  detail="<div class=\"session-step\"><div class=\"guide-number\">PARCOURS DU CYCLE · SÉANCE "+n+" / 8</div><h3>"+esc(sessionTitle(n))+"</h3><p>"+desc+"</p><div class=\"session-actions\">"+(sessionActivity(n)?"<button id=\"startCurrentSession\">Commencer la séance →</button>":"<button id=\"validateCurrentSession\">Valider ma séance →</button>")+" <button id=\"absentCurrentSession\" class=\"secondary\">Absent au dernier cours</button></div></div>";}
@@ -36,7 +36,7 @@ function renderHome(){
 }
 function start(a){
  if(!profile.first||!profile.initial){alert("Renseigne d’abord ton identité.");return}
- activity=a;currentSession=Math.min(8,Math.max(1,Number(sessionProgress.current)||1));if(sessionActivity(currentSession)!==a)return alert("Cette activité n’est pas prévue pour la séance actuellement débloquée.");flowKey="s"+currentSession+"_"+a;data=flows[flowKey]||{};step=Number.isInteger(data.step)?data.step:0;
+ activity=a;currentSession=Math.min(9,Math.max(1,Number(sessionProgress.current)||1));if(sessionActivity(currentSession)!==a)return alert("Cette activité n’est pas prévue pour la séance actuellement débloquée.");flowKey="s"+currentSession+"_"+a;data=flows[flowKey]||{};step=Number.isInteger(data.step)?data.step:0;
  if(!data.observer)data.observer="";
  if(a==="vma"&&!Array.isArray(data.plots))data.plots=[];
  if(a==="run"&&!Array.isArray(data.times))data.times=["",""];

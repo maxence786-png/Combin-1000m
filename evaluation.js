@@ -7,7 +7,7 @@ const zones=[0,1,2,3,4,5,6];
 function zoneOf(v){return Math.max(0,Math.min(6,Math.floor(Number(v)/5)));}
 function parseTime(v){if(!v)return null;const p=v.trim().split(":");if(p.length!==2||!p.every(x=>/^\d+$/.test(x))||Number(p[1])>59)return null;return Number(p[0])*60+Number(p[1]);}
 function perf(p){return p==null?null:p<.75?0:p<.85?1:p<.95?2:3;}
-function contract(d){if(d==null)return null;if(d< -1)return 0;if(d<-.1)return 1;if(d<-.08)return 2;if(d<=.04)return 3;if(d<=.08)return 2;if(d<=.1)return 1;return 0;}
+function contract(d){if(d==null)return null;if(d<-.1)return 0;if(d<-.08)return 1;if(d<-.04)return 2;if(d<.08)return 3;if(d<.1)return 2;if(d<1)return 1;return 0;}
 function zonePts(z,sex,run){if(z==null||!sex)return null;const m0=[0,0,.25,.75,1.25,1.75,2],f0=[0,.25,.75,1.25,1.75,2,2],m1=[0,.5,1,2,3,3.5,4],f1=[0,1,2,3,3.5,4,4];return (run?(sex==="f"?f1:m1):(sex==="f"?f0:m0))[z];}
 function project(target,actual){if(target===""||actual==null)return null;const d=Math.abs(actual-Number(target));return d<.5?3:d<1.5?2:d<2.5?1:0;}
 function throws(prefix){return Array.from({length:10},(_,i)=>'<div class="assessment-throw"><b>Essai '+(i+1)+'</b><label>Distance (m)<input class="'+prefix+'-d" type="number" min="0" max="100" step=".1" inputmode="decimal"></label><label class="invalid-label"><input class="'+prefix+'-x" type="checkbox"> Mordu / hors couloir</label></div>').join("");}
@@ -35,7 +35,7 @@ function calculate(){
 }
 function saveAssessment(){
  const sid=$a("aStudent").value;if(!sid)return alert("Choisis un élève.");const c=calculate(),s=db.students.find(x=>x.id===sid);
- const record={id:Date.now()+"",studentId:sid,studentName:s?s.last+" "+s.first:"",sex:$a("aSex").value,vma:$a("aVma").value,targetZone:$a("aTargetZone").value,courses:[1,2].map(n=>({target:$a("aTarget"+n).value,time:$a("aTime"+n).value,calculation:c["c"+n]||null})),throws:{no:[...document.querySelectorAll(".no-d")].map((x,i)=>({distance:x.value,invalid:document.querySelectorAll(".no-x")[i].checked})),run:[...document.querySelectorAll(".run-d")].map((x,i)=>({distance:x.value,invalid:document.querySelectorAll(".run-x")[i].checked}))},zones:{noBest:c.no.best,noMode:c.no.mode,runBest:c.run.best,runMode:c.run.mode},projectPoints:c.proj,notes:$a("aNotes").value,savedAt:new Date().toISOString()};
+ const record={id:Date.now()+"",studentId:sid,studentName:s?s.last+" "+s.first:"",sex:$a("aSex").value,vma:$a("aVma").value,targetZone:$a("aTargetZone").value,courses:[1,2].map(n=>({target:$a("aTarget"+n).value,time:$a("aTime"+n).value,calculation:(n===1?c.c1:c.c2)||null})),throws:{no:[...document.querySelectorAll(".no-d")].map((x,i)=>({distance:x.value,invalid:document.querySelectorAll(".no-x")[i].checked})),run:[...document.querySelectorAll(".run-d")].map((x,i)=>({distance:x.value,invalid:document.querySelectorAll(".run-x")[i].checked}))},zones:{noBest:c.no.best,noMode:c.no.mode,runBest:c.run.best,runMode:c.run.mode},projectPoints:c.proj,notes:$a("aNotes").value,savedAt:new Date().toISOString()};
  db.assessments.push(record);save();renderSaved();alert("Évaluation enregistrée sur cet appareil.");
 }
 function renderSaved(){const box=$a("aSaved");if(!box)return;box.innerHTML=db.assessments.length?db.assessments.slice().reverse().map(r=>'<div class="score-line"><span><b>'+e(r.studentName||"Élève")+'</b><small>'+new Date(r.savedAt).toLocaleDateString("fr-FR")+' · VMA '+e(r.vma||"—")+'</small></span><strong>Enregistrée</strong></div>').join(""):'<p class="muted">Aucune évaluation enregistrée.</p>';}

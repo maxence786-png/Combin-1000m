@@ -25,8 +25,8 @@ function start(a){
  if(a==="vma"&&!Array.isArray(data.plots))data.plots=[];
  if(a==="run"&&!Array.isArray(data.times))data.times=["",""];
  if(a==="run"&&!Array.isArray(data.feelings))data.feelings=["",""];
- if(a==="vortex"&&!Array.isArray(data.throws))data.throws=Array(10).fill("");if(a==="vortex"&&data.throws.length!==10)data.throws=Array.from({length:10},(_,i)=>data.throws[i]||"");
- if(a==="vortex"&&!Array.isArray(data.invalid))data.invalid=Array(10).fill(false);if(a==="vortex"&&data.invalid.length!==10)data.invalid=Array.from({length:10},(_,i)=>!!data.invalid[i]);
+ if(a==="vortex"&&!Array.isArray(data.throws))data.throws=Array(10).fill("");if(a==="vortex"&&data.throws.length!==10){var oldThrows=Array.isArray(data.throws[0])?data.throws.flat():data.throws;data.throws=Array.from({length:10},(_,i)=>oldThrows[i]||"");}
+ if(a==="vortex"&&!Array.isArray(data.invalid))data.invalid=Array(10).fill(false);if(a==="vortex"&&data.invalid.length!==10){var oldInvalid=Array.isArray(data.invalid[0])?data.invalid.flat():data.invalid;data.invalid=Array.from({length:10},(_,i)=>!!oldInvalid[i]);}
  $("activityMenu").hidden=true;$("activityFlow").hidden=false;render();
 }
 function steps(){return activity==="vma"?["Consignes","Observateur","Passages","Bilan"]:activity==="run"?["Consignes","Observateur","Course 1","Course 2","Bilan"]:["Consignes","Observateur","10 lancers","Bilan"]}

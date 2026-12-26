@@ -97,6 +97,9 @@ $("exportStudentResults").onclick=exportResults;$("importStudentResults").onclic
 $("studentResultsFile").onchange=async function(e){try{var arr=JSON.parse(await e.target.files[0].text());if(!Array.isArray(arr))throw 0;results=results.concat(arr);saveResults();renderResults();alert("Résultats importés.")}catch(err){alert("Fichier de résultats invalide.")}e.target.value=""};
 $("allowFourth").checked=!!teacher.fourth;
 $("allowFourth").onchange=function(){teacher.fourth=$("allowFourth").checked;localStorage.setItem(TEACHER,JSON.stringify(teacher));alert(teacher.fourth?"Le 4e passage est prévu pour les élèves sur cette tablette.":"Le test est limité à 3 passages sur cette tablette.")};
+$("exportTeacherConfig").onclick=function(){var a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify({version:1,fourthPass:!!teacher.fourth},null,2)],{type:"application/json"}));a.href=u;a.download="reglage-professeur-combine.json";a.click();URL.revokeObjectURL(u)};
+$("importTeacherConfig").onclick=function(){$("teacherConfigFile").click()};
+$("teacherConfigFile").onchange=async function(e){try{var c=JSON.parse(await e.target.files[0].text());if(typeof c.fourthPass!=="boolean")throw 0;teacher.fourth=c.fourthPass;localStorage.setItem(TEACHER,JSON.stringify(teacher));$("allowFourth").checked=teacher.fourth;alert("Réglage professeur importé.")}catch(err){alert("Fichier de réglage invalide.")}e.target.value=""};
 document.querySelectorAll("[data-activity]").forEach(function(b){b.onclick=function(){start(b.dataset.activity)}});
 window.renderGuide=renderHome;
 renderHome();renderResults();

@@ -1,4 +1,4 @@
-COMBINÉ ATHLÉTIQUE 3e — VERSION DE TRAVAIL 0.6
+COMBINÉ ATHLÉTIQUE 3e — VERSION DE TRAVAIL 0.7
 
 Application web progressive (PWA) pour le suivi du cycle de combiné athlétique.
 
@@ -33,3 +33,12 @@ DONNÉES ET LIMITES
 PUBLICATION
 - Dépôt : https://github.com/maxence786-png/Combin-1000m
 - Déploiement via GitHub Actions / GitHub Pages.
+
+
+NOUVEAUTÉS V0.7
+- Barèmes d'évaluation modifiables dans l'espace professeur via une configuration structurée.
+- Seuils de performance de course, tolérances de respect du contrat, taille / nombre de zones et barèmes de lancer filles / garçons modifiables.
+- Valeurs de référence du document Numbers préchargées et restaurables à tout moment.
+- Correction du respect du contrat : l'écart absolu à la cible est désormais évalué symétriquement, au-dessus comme en dessous.
+- La configuration personnalisée est enregistrée dans les données locales et incluse dans l'export JSON.
+- Aucun total général n'est calculé tant que les coefficients et la formule finale ne sont pas définis.

@@ -1,4 +1,4 @@
-COMBINÉ ATHLÉTIQUE 3e — VERSION DE TRAVAIL 0.5
+COMBINÉ ATHLÉTIQUE 3e — VERSION DE TRAVAIL 0.6
 
 Application web progressive (PWA) pour le suivi du cycle de combiné athlétique.
 
@@ -24,7 +24,10 @@ DONNÉES ET LIMITES
 - Les données sont stockées localement dans le navigateur de chaque tablette.
 - Il n’y a pas de synchronisation automatique entre tablettes.
 - Pour récupérer les résultats, exporter le fichier JSON depuis chaque tablette élève puis l’importer sur la tablette professeur.
-- Les barèmes détaillés restent à compléter à partir du document de référence ; aucun pointage non confirmé n’est inventé.
+- Fiche d’évaluation V0.6 : saisie des deux contrats de 1000 m, VMA et temps réalisés ; calcul du %VMA réalisé et des points de performance /3 et de respect du contrat /3 selon les seuils du Numbers.
+- Saisie de 10 lancers sans élan et de 10 avec élan ; conversion automatique des distances en zones de 5 m ; essais mordus / hors couloir exclus.
+- Barèmes de lancer différenciés filles / garçons repris du Numbers : sans élan /2, avec élan /4 ; zone la plus fréquente et zone cible utilisées pour afficher le critère de projet /3.
+- Les points sont affichés par critère. Aucun total global ni note sur 20 n’est calculé, car le document source ne précise pas de coefficient ni de formule finale.
 - Les séances 6 à 8 sont actuellement validées par l’élève après réalisation ; leurs grilles détaillées seront intégrées dans une prochaine version.
 
 PUBLICATION

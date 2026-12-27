@@ -1,4 +1,4 @@
-COMBINÉ ATHLÉTIQUE 3e — VERSION DE TRAVAIL 0.7
+COMBINÉ ATHLÉTIQUE 3e — VERSION DE TRAVAIL 0.8
 
 Application web progressive (PWA) pour le suivi du cycle de combiné athlétique.
 
@@ -42,3 +42,12 @@ NOUVEAUTÉS V0.7
 - Correction du respect du contrat : l'écart absolu à la cible est désormais évalué symétriquement, au-dessus comme en dessous.
 - La configuration personnalisée est enregistrée dans les données locales et incluse dans l'export JSON.
 - Aucun total général n'est calculé tant que les coefficients et la formule finale ne sont pas définis.
+
+
+NOUVEAUTÉS V0.8
+- Ajout d’un tableau de bord de classe dans l’espace professeur.
+- Les résultats de parcours élève importés sont aussi intégrés à la sauvegarde générale JSON.
+- Détection des correspondances à partir du prénom et de l’initiale du nom ; les homonymes / correspondances incertaines sont isolés pour vérification.
+- Décompte par élève des résultats de carnet et des évaluations professeur, avec date de dernière activité.
+- Import de résultats dédoublonné à partir de l’identifiant du résultat.
+- Les données restent locales à chaque appareil ; le transfert entre tablettes se fait toujours par export / import JSON.

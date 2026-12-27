@@ -21,13 +21,48 @@ function matchRecord(r){
  return {status:"unmatched"};
 }
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function renderStudentProfile(id,records,assessments){
+function csvCell(v){var s=String(v==null?"":v);return '"'+s.replace(/"/g,'""')+'"';}
+function download(name,content,type){var u=URL.createObjectURL(new Blob([content],{type:type}));var a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(u)},1000);}
+function studentExportData(id){
+ var s=(db.students||[]).find(function(x){return x.id===id;});
+ var guided=(db.guidedResults||[]).filter(function(r){return matchRecord(r).status==="matched"&&matchRecord(r).student.id===id;});
+ var assessments=(db.assessments||[]).filter(function(r){return r.studentId===id;});
+ var legacy=(db.results||[]).filter(function(r){return r.studentId===id;});
+ return {student:s,guided:guided,assessments:assessments,legacy:legacy};
+}
+function exportStudent(id,format){
+ var data=studentExportData(id);if(!data.student)return;
+ var base=("combi-athletique-"+data.student.last+"-"+data.student.first).replace(/[^a-z0-9-]/gi,"-").toLowerCase();
+ if(format==="json"){download(base+".json",JSON.stringify(data,null,2),"application/json;charset=utf-8");return;}
+ var lines=[["Élève","Source","Date","Activité","Indicateur","Valeur","Commentaire"]];
+ function add(source,date,activity,label,value,note){lines.push([data.student.last+" "+data.student.first,source,date||"",activity||"",label||"",value==null?"":value,note||""]);}
+ data.guided.forEach(function(r){(r.rows||[]).forEach(function(row){add("Carnet élève",r.savedAt,r.activityLabel||r.activity,row[0],row[1],"");});});
+ data.assessments.forEach(function(a){
+  add("Évaluation professeur",a.savedAt,"Combiné","VMA",a.vma+" km/h",a.notes);
+  (a.courses||[]).forEach(function(c,i){add("Évaluation professeur",a.savedAt,"Course "+(i+1),"Contrat",c.target+" % VMA","");add("Évaluation professeur",a.savedAt,"Course "+(i+1),"Temps",c.time,"");});
+  [["sans élan",a.throws&&a.throws.no],["avec élan",a.throws&&a.throws.run]].forEach(function(pair){(pair[1]||[]).forEach(function(t,i){add("Évaluation professeur",a.savedAt,"Vortex "+pair[0],"Lancer "+(i+1),t.distance+(t.invalid?" m — invalide":" m"),"");});});
+  add("Évaluation professeur",a.savedAt,"Vortex","Zones sans élan","Meilleure : "+(a.zones&&a.zones.noBest)+" / fréquente : "+(a.zones&&a.zones.noMode),"");
+  add("Évaluation professeur",a.savedAt,"Vortex","Zones avec élan","Meilleure : "+(a.zones&&a.zones.runBest)+" / fréquente : "+(a.zones&&a.zones.runMode),"");
+ });
+ data.legacy.forEach(function(r){
+  add("Ancienne fiche",r.savedAt||"","Course","Contrat",r.contract,"");
+  add("Ancienne fiche",r.savedAt||"","Course","Temps course 1",r.r1,"");
+  add("Ancienne fiche",r.savedAt||"","Course","Temps course 2",r.r2,"");
+  [["sans objet",r.throws]].forEach(function(pair){(pair[1]||[]).forEach(function(t,i){add("Ancienne fiche",r.savedAt||"","Lancer","Essai "+(i+1),t.distance+(t.invalid?" m — invalide":" m"),"");});});
+  add("Ancienne fiche",r.savedAt||"","Ressentis","Respiration",r.resp,"");
+  add("Ancienne fiche",r.savedAt||"","Ressentis","Musculaire",r.mus,"");
+  add("Ancienne fiche",r.savedAt||"","Ressentis","Psychologique",r.psy,r.notes||"");
+ });
+ download(base+".csv","\uFEFF"+lines.map(function(row){return row.map(csvCell).join(";")}).join("\r\n"),"text/csv;charset=utf-8");
+}
+function renderStudentProfile(id,records,assessments,legacy){
  var s=(db.students||[]).find(function(x){return x.id===id;});if(!s)return "";
  var guided=records.slice().sort(function(a,b){return String(a.savedAt||"").localeCompare(String(b.savedAt||""));});
  var teacher=assessments.slice().sort(function(a,b){return String(a.savedAt||"").localeCompare(String(b.savedAt||""));});
+ var old=legacy.slice().sort(function(a,b){return String(a.savedAt||"").localeCompare(String(b.savedAt||""));});
  function date(v){var d=v?new Date(v):null;return d&&!isNaN(d.getTime())?d.toLocaleString("fr-FR"):"Date non renseignée";}
  function detailRows(rows){return (rows||[]).map(function(r){return '<div class="profile-result-line"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>';}).join("");}
- function throwSummary(list){if(!Array.isArray(list))return "Non renseigné";return list.map(function(t,i){return "L"+(i+1)+" : "+(t.distance||"—")+" m"+(t.invalid?" (invalide)":"");}).join(" · ");}
+ function throwSummary(list){if(!Array.isArray(list))return "Non renseigné";return list.map(function(t,i){return "Essai "+(i+1)+" : "+(t.distance||"—")+" m"+(t.invalid?" (invalide)":"");}).join(" · ");}
  var guidedHtml=guided.map(function(r){return '<article class="profile-entry"><div class="profile-entry-head"><b>'+esc(r.activityLabel||r.activity||"Séance")+'</b><small>'+date(r.savedAt)+'</small></div>'+detailRows(r.rows||[])+'</article>';}).join("");
  var teacherHtml=teacher.map(function(a){
   var courses=(a.courses||[]).map(function(c,i){return '<div class="profile-result-line"><span>Course '+(i+1)+' · contrat '+esc(c.target||"—")+' % VMA</span><b>'+esc(c.time||"—")+'</b></div>';}).join("");
@@ -37,34 +72,42 @@ function renderStudentProfile(id,records,assessments){
   '<div class="profile-result-line"><span>Vortex avec élan</span><b>Meilleure zone : '+esc(a.zones&&a.zones.runBest!=null?a.zones.runBest:"—")+' · Zone fréquente : '+esc(a.zones&&a.zones.runMode!=null?a.zones.runMode:"—")+'</b></div><small>'+esc(throwSummary(run))+'</small>'+
   '<div class="profile-result-line"><span>Zone cible du projet</span><b>'+esc(a.targetZone||"—")+'</b></div><div class="profile-notes">'+(a.notes?'<b>Observations :</b> '+esc(a.notes):"Aucune observation.")+'</div></article>';
  }).join("");
+ var oldHtml=old.map(function(r){return '<article class="profile-entry"><div class="profile-entry-head"><b>Ancienne fiche de résultats</b><small>'+date(r.savedAt)+'</small></div>'+
+  '<div class="profile-result-line"><span>Contrat</span><b>'+esc(r.contract||"—")+'</b></div><div class="profile-result-line"><span>Course 1</span><b>'+esc(r.r1||"—")+'</b></div><div class="profile-result-line"><span>Course 2</span><b>'+esc(r.r2||"—")+'</b></div>'+
+  '<div class="profile-result-line"><span>Ressentis</span><b>Respiration : '+esc(r.resp||"—")+' · Musculaire : '+esc(r.mus||"—")+' · Psychologique : '+esc(r.psy||"—")+'</b></div><small>'+esc(throwSummary(r.throws||[]))+'</small>'+
+  '<div class="profile-notes">'+(r.notes?esc(r.notes):"")+'</div></article>';}).join("");
  return '<section class="student-profile" id="studentProfile"><div class="profile-head"><div><small>FICHE INDIVIDUELLE</small><h3>'+esc(s.last+" "+s.first)+'</h3></div><button type="button" class="secondary" id="closeStudentProfile">Fermer</button></div>'+
- '<div class="dashboard-stats"><div><b>'+guided.length+'</b><small>carnets importés</small></div><div><b>'+teacher.length+'</b><small>évaluations professeur</small></div><div><b>'+(guided.length+teacher.length)+'</b><small>traces disponibles</small></div></div>'+
+ '<div class="profile-export"><button type="button" data-export="csv" data-student="'+esc(id)+'">Exporter la fiche (CSV)</button><button type="button" class="secondary" data-export="json" data-student="'+esc(id)+'">Exporter les données (JSON)</button></div>'+
+ '<div class="dashboard-stats"><div><b>'+guided.length+'</b><small>carnets importés</small></div><div><b>'+teacher.length+'</b><small>évaluations professeur</small></div><div><b>'+old.length+'</b><small>anciennes fiches</small></div></div>'+
  '<h4>Parcours guidé de l’élève</h4>'+(guidedHtml||'<p class="muted">Aucun carnet importé pour cet élève.</p>')+
- '<h4>Évaluations du professeur</h4>'+(teacherHtml||'<p class="muted">Aucune évaluation enregistrée pour cet élève.</p>')+'</section>';
+ '<h4>Évaluations du professeur</h4>'+(teacherHtml||'<p class="muted">Aucune évaluation enregistrée pour cet élève.</p>')+
+ '<h4>Résultats des anciennes fiches</h4>'+(oldHtml||'<p class="muted">Aucune ancienne fiche enregistrée pour cet élève.</p>')+'</section>';
 }
 function render(){
  var box=$("classDashboard");if(!box)return;
  var records=Array.isArray(db.guidedResults)?db.guidedResults:[];
  var assessments=Array.isArray(db.assessments)?db.assessments:[];
+ var legacy=Array.isArray(db.results)?db.results:[];
  var mapped=new Map(),unmatched=[];
  records.forEach(function(r){var m=matchRecord(r);if(m.status==="matched"){var id=m.student.id;if(!mapped.has(id))mapped.set(id,[]);mapped.get(id).push(r);}else unmatched.push({record:r,match:m});});
  var rows=(db.students||[]).map(function(s){
-  var rr=mapped.get(s.id)||[],aa=assessments.filter(function(a){return a.studentId===s.id;});
-  var dates=rr.concat(aa).map(function(x){return x.savedAt||""}).filter(Boolean).sort();
-  return '<tr class="dashboard-student-row" data-student-id="'+esc(s.id)+'"><td><button type="button" class="student-open">'+esc(s.last+" "+s.first)+'</button></td><td>'+rr.length+'</td><td>'+aa.length+'</td><td>'+(dates.length?new Date(dates[dates.length-1]).toLocaleDateString("fr-FR"):"—")+'</td></tr>';
+  var rr=mapped.get(s.id)||[],aa=assessments.filter(function(a){return a.studentId===s.id;}),ll=legacy.filter(function(r){return r.studentId===s.id;});
+  var dates=rr.concat(aa,ll).map(function(x){return x.savedAt||""}).filter(Boolean).sort();
+  return '<tr class="dashboard-student-row" data-student-id="'+esc(s.id)+'"><td><button type="button" class="student-open">'+esc(s.last+" "+s.first)+'</button></td><td>'+rr.length+'</td><td>'+aa.length+'</td><td>'+ll.length+'</td><td>'+(dates.length?new Date(dates[dates.length-1]).toLocaleDateString("fr-FR"):"—")+'</td></tr>';
  }).join("");
  var total=records.length,matched=records.length-unmatched.length;
  box.innerHTML='<div class="dashboard-stats"><div><b>'+total+'</b><small>résultats importés</small></div><div><b>'+matched+'</b><small>rattachés à un élève</small></div><div><b>'+assessments.length+'</b><small>évaluations professeur</small></div></div>'+
- (db.students&&db.students.length?'<div class="table-wrap"><table class="class-table"><thead><tr><th>Élève</th><th>Carnets</th><th>Évaluations</th><th>Dernière activité</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="muted">Ajoute d’abord les élèves dans l’onglet « Élèves ».</p>')+
- (selectedStudentId&&(db.students||[]).some(function(s){return s.id===selectedStudentId;})?renderStudentProfile(selectedStudentId,mapped.get(selectedStudentId)||[],assessments.filter(function(a){return a.studentId===selectedStudentId;})):"")+
+ (db.students&&db.students.length?'<div class="table-wrap"><table class="class-table"><thead><tr><th>Élève</th><th>Carnets</th><th>Évaluations</th><th>Anciennes fiches</th><th>Dernière activité</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="muted">Ajoute d’abord les élèves dans l’onglet « Élèves ».</p>')+
+ (selectedStudentId&&(db.students||[]).some(function(s){return s.id===selectedStudentId;})?renderStudentProfile(selectedStudentId,mapped.get(selectedStudentId)||[],assessments.filter(function(a){return a.studentId===selectedStudentId;}),legacy.filter(function(r){return r.studentId===selectedStudentId;})):"")+
  (unmatched.length?'<div class="dashboard-alert"><b>À vérifier : '+unmatched.length+' résultat(s) non rattaché(s)</b>'+unmatched.map(function(x){var r=x.record;var why=x.match.status==="ambiguous"?"Plusieurs élèves correspondent à cette initiale.":x.match.status==="incomplete"?"Identité incomplète dans le carnet.":"Aucun élève correspondant dans la liste.";return '<div class="unmatched-row"><span><b>'+esc(r.name||"Identité inconnue")+'</b><small>'+esc(r.activityLabel||"Activité")+" · "+esc(why)+'</small></span></div>'}).join("")+'</div>':'<p class="muted">Tous les résultats importés ont été rapprochés d’un élève.</p>');
 }
-var legacy=JSON.parse(localStorage.getItem("combi3e-results-v4")||"[]");
-merge(legacy);
+var legacyGuided=JSON.parse(localStorage.getItem("combi3e-results-v4")||"[]");
+merge(legacyGuided);
 document.addEventListener("DOMContentLoaded",function(){
  var nav=document.querySelector('[data-tab="prof"]');if(nav)nav.addEventListener("click",function(){setTimeout(render,0)});
  var refresh=$("refreshClassDashboard");if(refresh)refresh.onclick=render;
  var box=$("classDashboard");if(box)box.addEventListener("click",function(e){
+  var exportButton=e.target.closest("[data-export]");if(exportButton){exportStudent(exportButton.getAttribute("data-student"),exportButton.getAttribute("data-export"));return;}
   var row=e.target.closest("[data-student-id]");
   if(row){selectedStudentId=row.getAttribute("data-student-id");render();var p=$("studentProfile");if(p)p.scrollIntoView({behavior:"smooth",block:"start"});return;}
   if(e.target&&e.target.id==="closeStudentProfile"){selectedStudentId="";render();}

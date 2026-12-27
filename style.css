@@ -11,3 +11,6 @@
 
 /* V0.7 — éditeur des barèmes */
 #assessmentScaleConfig{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.82rem;min-height:300px;white-space:pre;tab-size:2}.choice-row button{min-height:42px}#assessmentScaleStatus{min-height:1.3em}
+
+/* V0.8 — tableau de bord de classe */
+.dashboard-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.dashboard-stats>div{background:#eff5ed;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:4px}.dashboard-stats b{font-size:1.6rem}.dashboard-stats small,.unmatched-row small{color:#65776e}.table-wrap{overflow-x:auto}.class-table{width:100%;border-collapse:collapse;min-width:440px}.class-table th,.class-table td{text-align:left;padding:10px 8px;border-bottom:1px solid #e1e9e1}.class-table th{font-size:.82rem;color:#65776e}.dashboard-alert{margin-top:16px;padding:14px;background:#fff5e8;border-radius:10px}.unmatched-row{padding:9px 0;border-bottom:1px solid #eadfce}.unmatched-row span{display:flex;flex-direction:column;gap:3px}@media(max-width:600px){.dashboard-stats{grid-template-columns:1fr 1fr}.dashboard-stats>div:last-child{grid-column:1/-1}}

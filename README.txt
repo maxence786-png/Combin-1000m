@@ -1,4 +1,4 @@
-COMBINÉ ATHLÉTIQUE 3e — VERSION DE TRAVAIL 0.9
+COMBINÉ ATHLÉTIQUE 3e — VERSION DE TRAVAIL 1.0
 
 Application web progressive (PWA) pour le suivi du cycle de combiné athlétique.
 

@@ -88,6 +88,7 @@ function profileSummary(id,guided,teacher){
   var value=Number(raw[0].replace(",","."));
   if(Number.isFinite(value)){if(mode.indexOf("avec")>=0)launch.run.push(value);else launch.no.push(value);}
  });
+ teacher.forEach(function(a){var no=a.throws&&a.throws.no||[],run=a.throws&&a.throws.run||[];[[no,launch.no],[run,launch.run]].forEach(function(pair){pair[0].forEach(function(t){var value=Number(String(t.distance||"").replace(",","."));if(!t.invalid&&t.distance!==""&&Number.isFinite(value)&&value>=0)pair[1].push(value);});});});
  var bestNo=launch.no.length?Math.max.apply(null,launch.no):null;
  var bestRun=launch.run.length?Math.max.apply(null,launch.run):null;
  var latestTeacher=teacher.length?teacher.slice().sort(function(a,b){return String(a.savedAt||"").localeCompare(String(b.savedAt||""));}).slice(-1)[0]:null;

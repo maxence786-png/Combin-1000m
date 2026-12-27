@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id)};
-var norm=function(v){return String(v||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("fr").replace(/[^a-z]/g,"")};
+var norm=function(v){var s=String(v||"").normalize("NFD").toLocaleLowerCase("fr");return Array.from(s).filter(function(ch){var n=ch.charCodeAt(0);return (n<768||n>879)&&/[a-z]/i.test(ch)}).join("")};
 function merge(items){
  if(!Array.isArray(items))return;
  db.guidedResults=Array.isArray(db.guidedResults)?db.guidedResults:[];

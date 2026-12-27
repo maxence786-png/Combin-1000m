@@ -51,3 +51,11 @@ NOUVEAUTÉS V0.8
 - Décompte par élève des résultats de carnet et des évaluations professeur, avec date de dernière activité.
 - Import de résultats dédoublonné à partir de l’identifiant du résultat.
 - Les données restent locales à chaque appareil ; le transfert entre tablettes se fait toujours par export / import JSON.
+
+
+NOUVEAUTÉS V1.1
+- Ajout d'un bilan individuel directement à l'écran dans le tableau de bord de classe.
+- Repères de VMA, temps sur 1000 m et meilleures performances au vortex sans / avec élan lorsque les données sont disponibles.
+- Comparaison du premier et du dernier temps saisi pour chaque course, uniquement lorsque plusieurs relevés comparables existent.
+- Ajout de deux champs d'observations pédagogiques enregistrés localement : points d'appui / réussites et axes de travail / prochain objectif.
+- Aucun bilan imprimable : le suivi est consultable dans l'application.

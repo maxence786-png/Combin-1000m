@@ -28,7 +28,7 @@ function studentExportData(id){
  var guided=(db.guidedResults||[]).filter(function(r){return matchRecord(r).status==="matched"&&matchRecord(r).student.id===id;});
  var assessments=(db.assessments||[]).filter(function(r){return r.studentId===id;});
  var legacy=(db.results||[]).filter(function(r){return r.studentId===id;});
- return {student:s,guided:guided,assessments:assessments,legacy:legacy};
+ return {student:s,guided:guided,assessments:assessments,legacy:legacy,feedback:(db.studentFeedback&&db.studentFeedback[id])||{strengths:"",next:""}};
 }
 function exportStudent(id,format){
  var data=studentExportData(id);if(!data.student)return;
@@ -55,6 +55,57 @@ function exportStudent(id,format){
  });
  download(base+".csv","\uFEFF"+lines.map(function(row){return row.map(csvCell).join(";")}).join("\r\n"),"text/csv;charset=utf-8");
 }
+
+function rowValue(record,label){
+ var row=(record.rows||[]).find(function(x){return String(x[0]||"").toLocaleLowerCase("fr")===label.toLocaleLowerCase("fr")});
+ return row?String(row[1]||""):"";
+}
+function timeSeconds(value){
+ var m=String(value||"").match(/^(\d{1,2}):([0-5]\d)$/);
+ return m?Number(m[1])*60+Number(m[2]):null;
+}
+function fmtSeconds(value){
+ return value==null?"—":Math.floor(value/60)+":"+String(value%60).padStart(2,"0");
+}
+function profileSummary(id,guided,teacher){
+ var dated=guided.slice().sort(function(a,b){return String(a.savedAt||"").localeCompare(String(b.savedAt||""));});
+ var vmaRecords=dated.map(function(r){return rowValue(r,"Vitesse indicative");}).filter(function(x){return x&&x!=="—";});
+ var vmaLatest=vmaRecords.length?vmaRecords[vmaRecords.length-1]:"";
+ var vmaBest=vmaRecords.map(function(x){var m=String(x).replace(",",".").match(/[\d.]+/);return m?Number(m[0]):NaN;}).filter(Number.isFinite);
+ var courseProgress=[1,2].map(function(n){
+  var vals=dated.map(function(r){return {time:timeSeconds(rowValue(r,"Course "+n))};}).filter(function(x){return x.time!=null;});
+  if(!vals.length)return '<div class="profile-insight"><small>Course '+n+' · 1000 m</small><b>Pas encore de temps</b><span>Les temps saisis dans le carnet apparaîtront ici.</span></div>';
+  var first=vals[0],last=vals[vals.length-1],delta=first.time-last.time;
+  var change=vals.length>1?(delta>0?"Gain de "+fmtSeconds(delta):delta<0?"Écart de "+fmtSeconds(-delta):"Temps identique"):"Un seul relevé : évolution non calculable";
+  return '<div class="profile-insight"><small>Course '+n+' · 1000 m</small><b>'+fmtSeconds(last.time)+'</b><span>'+esc(change)+(vals.length>1?' · '+vals.length+' relevés':'')+'</span></div>';
+ }).join("");
+ var launch={no:[],run:[]};
+ dated.forEach(function(r){
+  if(String(r.activityLabel||"").toLowerCase().indexOf("vortex")<0)return;
+  var mode=String(rowValue(r,"Modalité")).toLowerCase();
+  var raw=rowValue(r,"Meilleur lancer valide").match(/[\d]+(?:[,.]\d+)?/);
+  if(!raw)return;
+  var value=Number(raw[0].replace(",","."));
+  if(Number.isFinite(value)){if(mode.indexOf("avec")>=0)launch.run.push(value);else launch.no.push(value);}
+ });
+ var bestNo=launch.no.length?Math.max.apply(null,launch.no):null;
+ var bestRun=launch.run.length?Math.max.apply(null,launch.run):null;
+ var latestTeacher=teacher.length?teacher.slice().sort(function(a,b){return String(a.savedAt||"").localeCompare(String(b.savedAt||""));}).slice(-1)[0]:null;
+ var vmaTeacher=latestTeacher&&latestTeacher.vma?latestTeacher.vma+" km/h":"";
+ var feedback=(db.studentFeedback&&db.studentFeedback[id])||{strengths:"",next:""};
+ var vmaText=vmaLatest||vmaTeacher||(vmaBest.length?Math.max.apply(null,vmaBest).toFixed(1).replace(".",",")+" km/h":"Non renseignée");
+ return '<div class="profile-summary"><h4>Repères de progression</h4><div class="profile-insights">'+
+ '<div class="profile-insight"><small>VMA indicative / retenue</small><b>'+esc(vmaText)+'</b><span>'+(vmaLatest?"Issue du test de 3 minutes":vmaTeacher?"Issue de l’évaluation professeur":"À renseigner")+'</span></div>'+
+ courseProgress+
+ '<div class="profile-insight"><small>Meilleur vortex sans élan</small><b>'+(bestNo==null?"—":String(bestNo).replace(".",",")+" m")+'</b><span>'+(launch.no.length?launch.no.length+" prise(s) de performance":"Aucun relevé importé")+'</span></div>'+
+ '<div class="profile-insight"><small>Meilleur vortex avec élan</small><b>'+(bestRun==null?"—":String(bestRun).replace(".",",")+" m")+'</b><span>'+(launch.run.length?launch.run.length+" prise(s) de performance":"Aucun relevé importé")+'</span></div>'+
+ '</div><p class="muted profile-method">L’évolution des courses compare le premier et le dernier temps disponible pour chaque course. Les performances de vortex sans et avec élan restent séparées car les conditions ne sont pas identiques.</p>'+
+ '<h4>Observations pédagogiques</h4><p class="muted">Ces deux champs sont à compléter par l’enseignant : aucune appréciation automatique n’est inventée à partir des seuls chiffres.</p>'+
+ '<label>Points d’appui / réussites<textarea id="feedbackStrengths" rows="3" placeholder="Ex. : régularité de l’allure, engagement, précision du lancer…">'+esc(feedback.strengths)+'</textarea></label>'+
+ '<label>Axes de travail / prochain objectif<textarea id="feedbackNext" rows="3" placeholder="Ex. : stabiliser le contrat, améliorer la coordination de l’élan…">'+esc(feedback.next)+'</textarea></label>'+
+ '<button type="button" id="saveStudentFeedback" data-student="'+esc(id)+'">Enregistrer les observations</button><span id="feedbackStatus" class="muted" aria-live="polite"></span></div>';
+}
+
 function renderStudentProfile(id,records,assessments,legacy){
  var s=(db.students||[]).find(function(x){return x.id===id;});if(!s)return "";
  var guided=records.slice().sort(function(a,b){return String(a.savedAt||"").localeCompare(String(b.savedAt||""));});
@@ -78,7 +129,7 @@ function renderStudentProfile(id,records,assessments,legacy){
   '<div class="profile-notes">'+(r.notes?esc(r.notes):"")+'</div></article>';}).join("");
  return '<section class="student-profile" id="studentProfile"><div class="profile-head"><div><small>FICHE INDIVIDUELLE</small><h3>'+esc(s.last+" "+s.first)+'</h3></div><button type="button" class="secondary" id="closeStudentProfile">Fermer</button></div>'+
  '<div class="profile-export"><button type="button" data-export="csv" data-student="'+esc(id)+'">Exporter la fiche (CSV)</button><button type="button" class="secondary" data-export="json" data-student="'+esc(id)+'">Exporter les données (JSON)</button></div>'+
- '<div class="dashboard-stats"><div><b>'+guided.length+'</b><small>carnets importés</small></div><div><b>'+teacher.length+'</b><small>évaluations professeur</small></div><div><b>'+old.length+'</b><small>anciennes fiches</small></div></div>'+
+ profileSummary(id,guided,teacher)+'<div class="dashboard-stats"><div><b>'+guided.length+'</b><small>carnets importés</small></div><div><b>'+teacher.length+'</b><small>évaluations professeur</small></div><div><b>'+old.length+'</b><small>anciennes fiches</small></div></div>'+
  '<h4>Parcours guidé de l’élève</h4>'+(guidedHtml||'<p class="muted">Aucun carnet importé pour cet élève.</p>')+
  '<h4>Évaluations du professeur</h4>'+(teacherHtml||'<p class="muted">Aucune évaluation enregistrée pour cet élève.</p>')+
  '<h4>Résultats des anciennes fiches</h4>'+(oldHtml||'<p class="muted">Aucune ancienne fiche enregistrée pour cet élève.</p>')+'</section>';
@@ -107,7 +158,7 @@ document.addEventListener("DOMContentLoaded",function(){
  var nav=document.querySelector('[data-tab="prof"]');if(nav)nav.addEventListener("click",function(){setTimeout(render,0)});
  var refresh=$("refreshClassDashboard");if(refresh)refresh.onclick=render;
  var box=$("classDashboard");if(box)box.addEventListener("click",function(e){
-  var exportButton=e.target.closest("[data-export]");if(exportButton){exportStudent(exportButton.getAttribute("data-student"),exportButton.getAttribute("data-export"));return;}
+  var exportButton=e.target.closest("[data-export]");if(exportButton){exportStudent(exportButton.getAttribute("data-student"),exportButton.getAttribute("data-export"));return;}var feedbackButton=e.target.closest("#saveStudentFeedback");if(feedbackButton){var fid=feedbackButton.getAttribute("data-student");db.studentFeedback=db.studentFeedback||{};db.studentFeedback[fid]={strengths:$("feedbackStrengths").value,next:$("feedbackNext").value,savedAt:new Date().toISOString()};save();var status=$("feedbackStatus");if(status)status.textContent="Observations enregistrées.";return;}
   var row=e.target.closest("[data-student-id]");
   if(row){selectedStudentId=row.getAttribute("data-student-id");render();var p=$("studentProfile");if(p)p.scrollIntoView({behavior:"smooth",block:"start"});return;}
   if(e.target&&e.target.id==="closeStudentProfile"){selectedStudentId="";render();}

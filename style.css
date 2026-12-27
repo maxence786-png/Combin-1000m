@@ -20,3 +20,15 @@
 
 /* V1.0 — export individuel */
 .profile-export{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}.profile-export button{min-height:40px;padding:8px 14px;border-radius:9px;border:0;background:#234b3f;color:#fff;font-weight:700;cursor:pointer}.profile-export button.secondary{background:#e8eee9;color:#234b3f;border:1px solid #cbd8ce}
+
+/* V1.1 — bilan individuel à l'écran */
+.profile-summary{margin:16px 0;padding:16px;background:#f4f8f2;border:1px solid #dce8d9;border-radius:12px}
+.profile-summary h4{margin:4px 0 10px}
+.profile-insights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.profile-insight{display:flex;flex-direction:column;gap:5px;padding:13px;background:#fff;border:1px solid #dce5dc;border-radius:10px}
+.profile-insight small,.profile-insight span{color:#65776e;font-size:.84rem}
+.profile-insight b{font-size:1.25rem}
+.profile-method{font-size:.82rem;margin:12px 0 18px}
+.profile-summary textarea{background:#fff}
+#feedbackStatus{display:inline-block;margin-left:10px;font-size:.85rem}
+@media(max-width:600px){.profile-insights{grid-template-columns:1fr}}

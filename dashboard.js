@@ -73,11 +73,11 @@ function profileSummary(id,guided,teacher){
  var vmaLatest=vmaRecords.length?vmaRecords[vmaRecords.length-1]:"";
  var vmaBest=vmaRecords.map(function(x){var m=String(x).replace(",",".").match(/[\d.]+/);return m?Number(m[0]):NaN;}).filter(Number.isFinite);
  var courseProgress=[1,2].map(function(n){
-  var vals=dated.map(function(r){return {time:timeSeconds(rowValue(r,"Course "+n))};}).filter(function(x){return x.time!=null;});
+  var vals=dated.map(function(r){var pct=rowValue(r,"Course "+n+" · VMA réalisée")||rowValue(r,"VMA réalisée course "+n),target=rowValue(r,"Course "+n+" · contrat")||rowValue(r,"Contrat course commun");return {time:timeSeconds(rowValue(r,"Course "+n)),pct:pct,target:target,contract:rowValue(r,"Course "+n+" · contrat respecté")||rowValue(r,"Contrat respecté course "+n)};}).filter(function(x){return x.time!=null;});
   if(!vals.length)return '<div class="profile-insight"><small>Course '+n+' · 1000 m</small><b>Pas encore de temps</b><span>Les temps saisis dans le carnet apparaîtront ici.</span></div>';
   var first=vals[0],last=vals[vals.length-1],delta=first.time-last.time;
-  var change=vals.length>1?(delta>0?"Gain de "+fmtSeconds(delta):delta<0?"Écart de "+fmtSeconds(-delta):"Temps identique"):"Un seul relevé : évolution non calculable";
-  return '<div class="profile-insight"><small>Course '+n+' · 1000 m</small><b>'+fmtSeconds(last.time)+'</b><span>'+esc(change)+(vals.length>1?' · '+vals.length+' relevés':'')+'</span></div>';
+  var change=vals.length>1?(delta>0?"Gain de "+fmtSeconds(delta):delta<0?"Écart de "+fmtSeconds(-delta):"Temps identique"):"Un seul relevé";
+  return '<div class="profile-insight"><small>Course '+n+' · 1000 m</small><b>'+fmtSeconds(last.time)+'</b><span>'+esc(change)+(last.pct?" · "+esc(last.pct):"")+(last.target?" · contrat "+esc(last.target):"")+(last.contract?" · "+esc(last.contract):"")+(vals.length>1?' · '+vals.length+' relevés':'')+'</span></div>';
  }).join("");
  var launch={no:[],run:[]};
  dated.forEach(function(r){

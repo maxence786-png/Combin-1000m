@@ -32,3 +32,7 @@
 .profile-summary textarea{background:#fff}
 #feedbackStatus{display:inline-block;margin-left:10px;font-size:.85rem}
 @media(max-width:600px){.profile-insights{grid-template-columns:1fr}}
+
+/* Version de l'application dans l'en-tête */
+.header-meta{display:flex;justify-content:space-between;align-items:center;gap:12px}.app-version{display:inline-flex;align-items:center;padding:5px 10px;border:1px solid #ffffff55;border-radius:999px;background:#ffffff18;color:#fff;font-size:.78rem;font-weight:750;white-space:nowrap;letter-spacing:.03em}
+@media(max-width:420px){.app-version{font-size:.72rem;padding:4px 8px}}

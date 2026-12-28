@@ -83,10 +83,10 @@ function profileSummary(id,guided,teacher){
  dated.forEach(function(r){
   if(String(r.activityLabel||"").toLowerCase().indexOf("vortex")<0)return;
   var mode=String(rowValue(r,"Modalité")).toLowerCase(),isRun=mode.indexOf("avec")>=0;
-  var zone=rowValue(r,"Meilleure zone").match(/\\d+/);
+  var zone=rowValue(r,"Meilleure zone").match(/\d+/);
   if(zone){(isRun?launch.runZones:launch.noZones).push(Number(zone[0]));return;}
-  var raw=rowValue(r,"Meilleur lancer valide").match(/[\\d]+(?:[,.]\\d+)?/);
-  if(!raw)return;var value=Number(raw[0].replace(",","."));
+  var raw=rowValue(r,"Meilleur lancer valide").match(/[\d]+(?:[,.]\d+)?/);
+  if(!raw)return;var value=Number(raw[0].replace(",",".")); 
   if(Number.isFinite(value)){if(isRun)launch.run.push(value);else launch.no.push(value);}
  });
  teacher.forEach(function(a){var no=a.throws&&a.throws.no||[],run=a.throws&&a.throws.run||[];[[no,launch.no],[run,launch.run]].forEach(function(pair){pair[0].forEach(function(t){var value=Number(String(t.distance||"").replace(",","."));if(!t.invalid&&t.distance!==""&&Number.isFinite(value)&&value>=0)pair[1].push(value);});});});

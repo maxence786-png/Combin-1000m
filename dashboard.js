@@ -79,18 +79,20 @@ function profileSummary(id,guided,teacher){
   var change=vals.length>1?(delta>0?"Gain de "+fmtSeconds(delta):delta<0?"Écart de "+fmtSeconds(-delta):"Temps identique"):"Un seul relevé";
   return '<div class="profile-insight"><small>Course '+n+' · 1000 m</small><b>'+fmtSeconds(last.time)+'</b><span>'+esc(change)+(last.pct?" · "+esc(last.pct):"")+(last.target?" · contrat "+esc(last.target):"")+(last.contract?" · "+esc(last.contract):"")+(vals.length>1?' · '+vals.length+' relevés':'')+'</span></div>';
  }).join("");
- var launch={no:[],run:[]};
+ var launch={no:[],run:[],noZones:[],runZones:[]};
  dated.forEach(function(r){
   if(String(r.activityLabel||"").toLowerCase().indexOf("vortex")<0)return;
-  var mode=String(rowValue(r,"Modalité")).toLowerCase();
-  var raw=rowValue(r,"Meilleur lancer valide").match(/[\d]+(?:[,.]\d+)?/);
-  if(!raw)return;
-  var value=Number(raw[0].replace(",","."));
-  if(Number.isFinite(value)){if(mode.indexOf("avec")>=0)launch.run.push(value);else launch.no.push(value);}
+  var mode=String(rowValue(r,"Modalité")).toLowerCase(),isRun=mode.indexOf("avec")>=0;
+  var zone=rowValue(r,"Meilleure zone").match(/\\d+/);
+  if(zone){(isRun?launch.runZones:launch.noZones).push(Number(zone[0]));return;}
+  var raw=rowValue(r,"Meilleur lancer valide").match(/[\\d]+(?:[,.]\\d+)?/);
+  if(!raw)return;var value=Number(raw[0].replace(",","."));
+  if(Number.isFinite(value)){if(isRun)launch.run.push(value);else launch.no.push(value);}
  });
  teacher.forEach(function(a){var no=a.throws&&a.throws.no||[],run=a.throws&&a.throws.run||[];[[no,launch.no],[run,launch.run]].forEach(function(pair){pair[0].forEach(function(t){var value=Number(String(t.distance||"").replace(",","."));if(!t.invalid&&t.distance!==""&&Number.isFinite(value)&&value>=0)pair[1].push(value);});});});
  var bestNo=launch.no.length?Math.max.apply(null,launch.no):null;
  var bestRun=launch.run.length?Math.max.apply(null,launch.run):null;
+ var bestNoZone=launch.noZones.length?Math.max.apply(null,launch.noZones):null,bestRunZone=launch.runZones.length?Math.max.apply(null,launch.runZones):null;
  var latestTeacher=teacher.length?teacher.slice().sort(function(a,b){return String(a.savedAt||"").localeCompare(String(b.savedAt||""));}).slice(-1)[0]:null;
  var vmaTeacher=latestTeacher&&latestTeacher.vma?latestTeacher.vma+" km/h":"";
  var feedback=(db.studentFeedback&&db.studentFeedback[id])||{strengths:"",next:""};
@@ -98,8 +100,8 @@ function profileSummary(id,guided,teacher){
  return '<div class="profile-summary"><h4>Repères de progression</h4><div class="profile-insights">'+
  '<div class="profile-insight"><small>VMA indicative / retenue</small><b>'+esc(vmaText)+'</b><span>'+(vmaLatest?"Issue du test de 3 minutes":vmaTeacher?"Issue de l’évaluation professeur":"À renseigner")+'</span></div>'+
  courseProgress+
- '<div class="profile-insight"><small>Meilleur vortex sans élan</small><b>'+(bestNo==null?"—":String(bestNo).replace(".",",")+" m")+'</b><span>'+(launch.no.length?launch.no.length+" prise(s) de performance":"Aucun relevé importé")+'</span></div>'+
- '<div class="profile-insight"><small>Meilleur vortex avec élan</small><b>'+(bestRun==null?"—":String(bestRun).replace(".",",")+" m")+'</b><span>'+(launch.run.length?launch.run.length+" prise(s) de performance":"Aucun relevé importé")+'</span></div>'+
+ '<div class="profile-insight"><small>Meilleur vortex sans élan</small><b>'+(bestNoZone!=null?"Zone "+bestNoZone:bestNo==null?"—":String(bestNo).replace(".",",")+" m")+'</b><span>'+(launch.no.length?launch.no.length+" prise(s) de performance":"Aucun relevé importé")+'</span></div>'+
+ '<div class="profile-insight"><small>Meilleur vortex avec élan</small><b>'+(bestRunZone!=null?"Zone "+bestRunZone:bestRun==null?"—":String(bestRun).replace(".",",")+" m")+'</b><span>'+(launch.run.length?launch.run.length+" prise(s) de performance":"Aucun relevé importé")+'</span></div>'+
  '</div><p class="muted profile-method">L’évolution des courses compare le premier et le dernier temps disponible pour chaque course. Les performances de vortex sans et avec élan restent séparées car les conditions ne sont pas identiques.</p>'+
  '<h4>Observations pédagogiques</h4><p class="muted">Ces deux champs sont à compléter par l’enseignant : aucune appréciation automatique n’est inventée à partir des seuls chiffres.</p>'+
  '<label>Points d’appui / réussites<textarea id="feedbackStrengths" rows="3" placeholder="Ex. : régularité de l’allure, engagement, précision du lancer…">'+esc(feedback.strengths)+'</textarea></label>'+

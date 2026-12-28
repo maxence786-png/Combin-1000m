@@ -79,6 +79,7 @@ function profileSummary(id,guided,teacher){
   var change=vals.length>1?(delta>0?"Gain de "+fmtSeconds(delta):delta<0?"Écart de "+fmtSeconds(-delta):"Temps identique"):"Un seul relevé";
   return '<div class="profile-insight"><small>Course '+n+' · 1000 m</small><b>'+fmtSeconds(last.time)+'</b><span>'+esc(change)+(last.pct?" · "+esc(last.pct):"")+(last.target?" · contrat "+esc(last.target):"")+(last.contract?" · "+esc(last.contract):"")+(vals.length>1?' · '+vals.length+' relevés':'')+'</span></div>';
  }).join("");
+ var targetThrowProgress=[1,2].map(function(n){var vals=dated.map(function(r){return rowValue(r,"Lancers respectant la cible "+n);}).filter(function(v){return v&&v!=="—";});var last=vals.length?vals[vals.length-1]:null;return '<div class="profile-insight"><small>Lancers conformes · série '+n+'</small><b>'+(last||"Pas encore de résultat")+(last&&last.indexOf("/")<0?"/3":"") +'</b><span>Nombre de lancers atteignant la zone cible commune.</span></div>';}).join("");
  var launch={no:[],run:[],noZones:[],runZones:[]};
  dated.forEach(function(r){
   if(String(r.activityLabel||"").toLowerCase().indexOf("vortex")<0)return;
@@ -99,7 +100,7 @@ function profileSummary(id,guided,teacher){
  var vmaText=vmaLatest||vmaTeacher||(vmaBest.length?Math.max.apply(null,vmaBest).toFixed(1).replace(".",",")+" km/h":"Non renseignée");
  return '<div class="profile-summary"><h4>Repères de progression</h4><div class="profile-insights">'+
  '<div class="profile-insight"><small>VMA indicative / retenue</small><b>'+esc(vmaText)+'</b><span>'+(vmaLatest?"Issue du test de 3 minutes":vmaTeacher?"Issue de l’évaluation professeur":"À renseigner")+'</span></div>'+
- courseProgress+
+ courseProgress+targetThrowProgress+
  '<div class="profile-insight"><small>Meilleur vortex sans élan</small><b>'+(bestNoZone!=null?"Zone "+bestNoZone:bestNo==null?"—":String(bestNo).replace(".",",")+" m")+'</b><span>'+(launch.no.length?launch.no.length+" prise(s) de performance":"Aucun relevé importé")+'</span></div>'+
  '<div class="profile-insight"><small>Meilleur vortex avec élan</small><b>'+(bestRunZone!=null?"Zone "+bestRunZone:bestRun==null?"—":String(bestRun).replace(".",",")+" m")+'</b><span>'+(launch.run.length?launch.run.length+" prise(s) de performance":"Aucun relevé importé")+'</span></div>'+
  '</div><p class="muted profile-method">L’évolution des courses compare le premier et le dernier temps disponible pour chaque course. Les performances de vortex sans et avec élan restent séparées car les conditions ne sont pas identiques.</p>'+

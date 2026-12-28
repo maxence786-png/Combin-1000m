@@ -75,7 +75,7 @@ function finish(label,rows){
  $("guideCard").innerHTML='<div class="guide-number">BILAN</div><h3>Bravo, '+esc(name())+' !</h3><p>Voici le récapitulatif de ton activité.</p>'+rows.map(function(r){return '<div class="record-line"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'}).join("")+'<div class="notice">Ton résultat est enregistré sur cette tablette. Préviens ton professeur pour lui transmettre les résultats.</div><button id="backActivities" class="secondary">Retour aux activités</button> <button id="restartActivity">Recommencer</button>';
  $("guideNext").disabled=true;$("guideNext").textContent="Terminé";
  $("backActivities").onclick=function(){activity=null;renderHome()};
- $("restartActivity").onclick=function(){if(confirm("Recommencer cette séance ?")){delete flows[flowKey];localStorage.setItem(FLOWS,JSON.stringify(flows));start(activity)}};
+ $("restartActivity").onclick=function(){if(confirm("Recommencer cette séance ?")){sessionProgress.current=currentSession;delete sessionProgress.completed[currentSession];saveSessionProgress();delete flows[flowKey];localStorage.setItem(FLOWS,JSON.stringify(flows));start(activity)}};
 }
 function vma(){
  var total=teacher.decision==="fourth"?4:3;

@@ -83,7 +83,7 @@ function renderStudentOverviewSafe(){if(typeof window.renderStudentOverview==="f
  if(a==="run")data.runs=data.runs.map(function(r){return r&&Array.isArray(r.marks)?r:{marks:[],feelings:{}};});
  if(a==="vortex"&&!Array.isArray(data.throws))data.throws=Array(10).fill("");if(a==="vortex"&&data.throws.length!==10){var oldThrows=Array.isArray(data.throws[0])?data.throws.flat():data.throws;data.throws=Array.from({length:10},(_,i)=>oldThrows[i]||"");}
  if(a==="vortex"&&!Array.isArray(data.invalid))data.invalid=Array(10).fill(false);if(a==="vortex"&&data.invalid.length!==10){var oldInvalid=Array.isArray(data.invalid[0])?data.invalid.flat():data.invalid;data.invalid=Array.from({length:10},(_,i)=>!!oldInvalid[i]);}if(a==="combined"){data.courseTimes=data.courseTimes||["",""];data.courseRuns=data.courseRuns||[0,1].map(function(){return {marks:[]};});data.throwSeries=data.throwSeries||[[null,null,null],[null,null,null]];data.throwModes=data.throwModes||["sans élan","sans élan"];}
- $("activityMenu").hidden=true;$("activityFlow").hidden=false;render();
+ $("activityMenu").hidden=true;$("activityFlow").hidden=false;$("guideNext").onclick=handleGuideNext;render();
 }
 function steps(){return activity==="vma"?["Consignes","Observateur","Passages","Bilan"]:activity==="run"?["Consignes","Observateur","Course 1","Course 2","Bilan"]:activity==="combined"?["Consignes","Observateur","Course 1","3 lancers","Course 2","3 lancers","Bilan"]:["Consignes","Observateur","10 lancers","Bilan"]}
 function title(){return activity==="vma"?"Test de VMA":activity==="run"?"Course de 1000 m":activity==="combined"?"Combiné complet":"Lancer de vortex"}
@@ -187,7 +187,7 @@ function vortex(){
  finish("Vortex · "+(currentSession===5?"avec élan":"sans élan"),[["Identité",name()],["Observateur",data.observer],["Modalité",currentSession===5?"Avec élan":"Sans élan"],["10 lancers",data.throws.map(function(v,i){return "L"+(i+1)+" : "+(v||"—");}).join(" · ")],["Meilleure zone",best==null?"Aucun lancer valide":"Zone "+best],["Note du meilleur lancer",best==null?"—":String(scale[best]).replace(".",",")+" pt"],["Zone la plus fréquente",modeZones.length?modeZones.map(function(z){return "Zone "+z+" ("+highestCount+" fois)";}).join(" / "):"—"],["Note de la zone la plus fréquente",modeZones.length?modeZones.map(function(z){return String(scale[z]).replace(".",",")+" pt";}).join(" / "):"—"]]);
 }
 $("guideBack").onclick=function(){if(step>0){step--;saveFlow();render()}else{activity=null;renderHome()}};
-$("guideNext").onclick=function(){
+function handleGuideNext(){
  if(!activity)return;
  if(step===0){step=1;saveFlow();render();return}
  if(step===1){var o=$("observerInput").value.trim();if(!o)return alert("Saisis le prénom de ton observateur.");if(o.toLocaleLowerCase("fr")===profile.first.toLocaleLowerCase("fr"))return alert("Saisis le prénom d’un autre élève.");data.observer=o;step=2;saveFlow();render();return}
@@ -195,6 +195,7 @@ $("guideNext").onclick=function(){
  if(activity==="run"&&(step===2||step===3)){var i=step-2,r=data.runs[i];if(!r.marks||r.marks.length!==6||r.marks.some(function(x){return !x;}))return alert("Enregistre les six passages : départ, quatre tours et arrivée.");if(currentSession===3&&["cardiaque","musculaire","respiratoire","psychologique"].some(function(k){return !r.feelings[k];}))return alert("Renseigne les quatre niveaux de ressenti.");if(currentSession!==3&&!r.feelings.general) return alert("Renseigne ton ressenti.");data.times[i]=fmtClockSeconds(Math.round((r.marks[5]-r.marks[0])/1000));step++;saveFlow();render();return}
  if(activity==="combined"&&(step===2||step===4)){var ci=step===2?0:1,cr=data.courseRuns[ci];if(!cr.marks||cr.marks.length!==6||cr.marks.some(function(x){return !x;}))return alert("Enregistre les six passages : départ, quatre tours et arrivée.");data.courseTimes[ci]=fmtClockSeconds(Math.round((cr.marks[5]-cr.marks[0])/1000));step++;saveFlow();render();return}if(activity==="combined"&&(step===3||step===5)){var ti=step===3?0:1,zones=Array.prototype.map.call(document.querySelectorAll(".combinedZone"),function(x){return x.value===""?null:x.value;});if(zones.some(function(x){return x===null;}))return alert("Renseigne les trois lancers.");data.throwSeries[ti]=zones;data.throwModes[ti]=$("combinedMode").value;step++;saveFlow();render();return}if(activity==="vortex"&&step===2){var vals=Array.prototype.map.call(document.querySelectorAll(".vortexZone"),function(x){return x.value;});if(vals.some(function(v){return v==="";}))return alert("Renseigne la zone ou la validité des 10 lancers.");data.throws=vals;data.invalid=vals.map(function(v){return v==="mordu"||v==="hors";});step=3;saveFlow();render();return}
 };
+$("guideNext").onclick=handleGuideNext;
 function renderResults(){
  var box=$("activityResults");if(!box)return;
  box.innerHTML=results.length?results.slice().reverse().map(function(r){return '<div class="result"><span><b>'+esc(r.name)+'</b> · '+esc(r.activityLabel)+' · '+new Date(r.savedAt).toLocaleString("fr-FR")+'</span></div>'}).join(""):'<p class="muted">Aucun résultat importé sur cet appareil.</p>';

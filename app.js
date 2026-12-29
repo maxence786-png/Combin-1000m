@@ -22,8 +22,8 @@ function createStudent(){
 }
 function importClassRoster(){
  var c=$("managedClass").value,raw=$("classRosterInput").value.trim();if(!c)return alert("Choisis d’abord une classe.");if(!raw)return alert("Colle une liste d’élèves.");
- var lines=raw.split(/\\r?\\n/),added=0,invalid=[];
- lines.forEach(function(line,i){var p=line.split(/[;\\t,]/).map(x=>x.trim()).filter(Boolean);if(p.length<2){invalid.push(i+1);return;}var last=p[0],first=p.slice(1).join(" ");var exists=db.students.some(s=>(s.className||"")===c&&s.last.toLocaleLowerCase("fr")===last.toLocaleLowerCase("fr")&&s.first.toLocaleLowerCase("fr")===first.toLocaleLowerCase("fr"));if(!exists){db.students.push({id:uid(),last:last,first:first,className:c});added++;}});
+ var lines=raw.split(/\r?\n/),added=0,invalid=[];
+ lines.forEach(function(line,i){var p=line.split(/[;,\t]/).map(x=>x.trim()).filter(Boolean);if(p.length<2){invalid.push(i+1);return;}var last=p[0],first=p.slice(1).join(" ");var exists=db.students.some(s=>(s.className||"")===c&&s.last.toLocaleLowerCase("fr")===last.toLocaleLowerCase("fr")&&s.first.toLocaleLowerCase("fr")===first.toLocaleLowerCase("fr"));if(!exists){db.students.push({id:uid(),last:last,first:first,className:c});added++;}});
  save();$("classRosterInput").value="";renderStudents();renderEval();alert(added+" élève(s) ajouté(s)."+(invalid.length?" Lignes à vérifier : "+invalid.join(", "):""));
 }
 function editStudent(id){var s=db.students.find(x=>x.id===id);if(!s)return;var last=prompt("Nom de l’élève",s.last);if(last===null)return;var first=prompt("Prénom",s.first);if(first===null)return;s.last=last.trim();s.first=first.trim();save();renderStudents();renderEval();}

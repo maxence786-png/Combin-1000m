@@ -42,7 +42,8 @@ function renderHome(){
  $("activityMenu").hidden=true;
  if(!hasValidProfile()){
   $("studentWelcome").innerHTML='<div class="guide-number">ÉTAPE OBLIGATOIRE · AVANT LA SÉANCE 1</div><h3>Mon identité</h3><p>Complète ces quatre informations. Tu pourras accéder à la séance 1 uniquement après leur enregistrement.</p><div id="identityForm" class="identity-fields"><label for="profileFirst">Mon prénom<input id="profileFirst" type="text" maxlength="30" autocomplete="given-name" autocapitalize="words" placeholder="Ex. : Lucas" value="'+esc(profile.first)+'"></label><label for="profileInitial">Première lettre de mon nom<input id="profileInitial" type="text" maxlength="1" autocomplete="off" autocapitalize="characters" placeholder="Ex. : M" value="'+esc(profile.initial)+'"></label><label for="profileSex">Sexe<select id="profileSex"><option value="">Choisir…</option><option value="Fille" '+(profile.sex==="Fille"?"selected":"")+'>Fille</option><option value="Garçon" '+(profile.sex==="Garçon"?"selected":"")+'>Garçon</option></select></label><label for="profileClass">Classe<input id="profileClass" type="text" maxlength="12" autocapitalize="characters" placeholder="Ex. : 3A" value="'+esc(profile.className)+'"></label><button id="saveIdentity" type="button">Valider mon identité et accéder à la séance 1</button><p id="identityStatus" class="muted" role="status" aria-live="polite"></p></div>';
-  $("saveIdentity").onclick=function(){
+  $("saveIdentity").onclick=function(event){
+   if(event){event.preventDefault();event.stopPropagation();}
    var first=$("profileFirst").value.trim().replace(/\s+/g," ");
    var initial=$("profileInitial").value.trim().normalize("NFC").replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g,"").slice(0,1).toLocaleUpperCase("fr");
    var sex=$("profileSex").value;

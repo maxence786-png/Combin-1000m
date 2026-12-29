@@ -20,6 +20,7 @@ function vmaValue(){var r=results.filter(function(x){return x.activity==="vma";}
 function timeToSeconds(v){var m=String(v||"").match(/^(\d{1,2}):([0-5]\d)$/);return m?Number(m[1])*60+Number(m[2]):null;}
 function contractEditor(readOnly){var v=vmaValue();var courseHistory=results.filter(function(r){return r.activity==="run";}).slice(-2).map(function(r){var a=(r.rows||[]).find(function(x){return x[0]==="Course 1";}),b=(r.rows||[]).find(function(x){return x[0]==="Course 2";});var aa=(r.rows||[]).find(function(x){return x[0]==="Course 1 · temps total";}),bb=(r.rows||[]).find(function(x){return x[0]==="Course 2 · temps total";});return (r.activityLabel||"Course")+": "+(a?a[1]:aa?aa[1]:"—")+" / "+(b?b[1]:bb?bb[1]:"—");}).join(" · ");var throwHistory=results.filter(function(r){return r.activity==="vortex";}).slice(-2).map(function(r){var a=(r.rows||[]).find(function(x){return x[0]==="Meilleure zone";}),b=(r.rows||[]).find(function(x){return x[0]==="Zone la plus fréquente";});return (r.activityLabel||"Lancer")+": "+(a?a[1]:"—")+" / "+(b?b[1]:"—");}).join(" · ");var courseOptions=[85,90,95,100,105,110].map(function(x){return '<option value="'+x+'" '+(Number(contracts.course)===x?"selected":"")+'>'+x+' % VMA</option>';}).join("");var zoneOptions=[0,1,2,3,4,5,6].map(function(x){return '<option value="'+x+'" '+(Number(contracts.zone)===x?"selected":"")+' >Zone '+x+'</option>';}).join("");$("studentWelcome").innerHTML+='<section class="session-step"><div class="guide-number">MES CONTRATS POUR LE COMBINÉ</div><h3>'+(readOnly?"Contrats enregistrés":"Choisis tes contrats")+'</h3><p>Analyse tes performances précédentes. Tu peux ajuster tes objectifs pendant les séances 7 et 8.</p><div class="record-line"><span>Réalisations en course</span><b>'+(courseHistory||"Aucun résultat enregistré") +'</b></div><div class="record-line"><span>Réalisations au lancer</span><b>'+(throwHistory||"Aucun résultat enregistré") +'</b></div><div class="record-line"><span>VMA indicative</span><b>'+(v?v.toFixed(1).replace(".",",")+" km/h":"À renseigner après le test")+'</b></div><label>Contrat commun aux deux courses de 1000 m<select id="contractCourse" '+(readOnly?"disabled":"")+'>'+courseOptions+'</select></label><label>Zone cible commune aux deux séries de 3 lancers<select id="contractZone" '+(readOnly?"disabled":"")+'>'+zoneOptions+'</select></label>'+(readOnly?'<p class="notice">Ces contrats sont verrouillés pour l’évaluation finale.</p>':'<button type="button" id="saveContracts">Enregistrer mes contrats</button><span id="contractStatus" class="muted" aria-live="polite"></span>')+'<button type="button" id="returnToSession" class="secondary">Retour au parcours</button></section>';var back=$("returnToSession");if(back)back.onclick=function(){renderHome();};var b=$("saveContracts");if(b)b.onclick=function(){contracts.course=Number($("contractCourse").value);contracts.zone=Number($("contractZone").value);saveContracts();if(currentSession===6){sessionProgress.completed[6]={status:"validated",at:new Date().toISOString(),activity:"Choix des contrats"};sessionProgress.current=7;saveSessionProgress();renderHome();return;}$("contractStatus").textContent="Contrats enregistrés.";};}
 function renderSessionHome(){
+ if(!hasValidProfile()){renderHome();return;}
  var owner=(profile.first+"|"+profile.initial+"|"+profile.sex+"|"+profile.className).toLocaleLowerCase("fr");if(sessionProgress.owner&&sessionProgress.owner!==owner){sessionProgress={current:1,completed:{},owner:owner};saveSessionProgress();}else if(!sessionProgress.owner&&owner){sessionProgress.owner=owner;saveSessionProgress();}currentSession=Math.max(1,Number(sessionProgress.current)||1);var n=currentSession,detail;
  if(n>9)detail="<div class=\"notice\">Félicitations ! Tu as terminé les 9 séances du cycle.</div>";
  else {var desc=n===1?"Réalise le test de 3 minutes sur le parcours de 200 m.":(n===2||n===3)?"Réalise les deux courses de 1000 m et renseigne tes temps et ressentis.":n===4?"Mesure ta performance sur 10 lancers sans élan.":n===5?"Mesure ta performance sur 10 lancers avec élan.":n===6?"Analyse tes résultats et choisis ton contrat commun de course et ta zone cible au lancer.":n===7?"Entraîne-toi au combiné complet et ajuste tes contrats si nécessaire.":n===8?"Répète le combiné complet et ajuste une dernière fois tes contrats.":"Évaluation finale : réalise le combiné avec tes contrats définitifs.";
@@ -35,43 +36,42 @@ function name(){return profile.first+(profile.initial?" "+profile.initial+".":""
 function saveProfile(){localStorage.setItem(PROFILE,JSON.stringify(profile))}
 function saveFlow(){data.step=step;flows[flowKey]=data;localStorage.setItem(FLOWS,JSON.stringify(flows))}
 function saveResults(){localStorage.setItem(RESULTS,JSON.stringify(results))}
+function hasValidProfile(){return !!(profile&&String(profile.first||"").trim()&&/^[A-ZÀ-ÖØ-Þ]$/i.test(String(profile.initial||""))&&["Fille","Garçon"].includes(profile.sex)&&String(profile.className||"").trim());}
 function renderHome(){
  $("activityFlow").hidden=true;
  $("activityMenu").hidden=true;
- var validProfile=!!(profile.first&&profile.initial&&["Fille","Garçon"].includes(profile.sex)&&profile.className);
- if(!validProfile){
-  $("studentWelcome").innerHTML='<div class="guide-number">ÉTAPE OBLIGATOIRE · AVANT LA SÉANCE 1</div><h3>Mon identité</h3><p>Complète ces quatre informations pour accéder au parcours et commencer la première séance.</p><form id="identityForm" class="identity-fields" novalidate><label for="profileFirst">Mon prénom<input id="profileFirst" name="firstName" type="text" maxlength="30" autocomplete="given-name" autocapitalize="words" placeholder="Ex. : Lucas" value="'+esc(profile.first)+'" required></label><label for="profileInitial">Première lettre de mon nom<input id="profileInitial" name="lastInitial" type="text" maxlength="1" autocomplete="off" autocapitalize="characters" placeholder="Ex. : M" value="'+esc(profile.initial)+'" required></label><label for="profileSex">Sexe<select id="profileSex" name="sex" required><option value="">Choisir…</option><option value="Fille" '+(profile.sex==="Fille"?"selected":"")+'>Fille</option><option value="Garçon" '+(profile.sex==="Garçon"?"selected":"")+'>Garçon</option></select></label><label for="profileClass">Classe<input id="profileClass" name="className" type="text" maxlength="12" autocapitalize="characters" placeholder="Ex. : 3A" value="'+esc(profile.className)+'" required></label><button id="saveIdentity" type="submit">Valider mon identité et accéder à la séance 1</button><p id="identityStatus" class="muted" role="status" aria-live="polite"></p></form>';
-  var identityForm=$("identityForm");
-  identityForm.addEventListener("submit",function(event){
-   event.preventDefault();
-   var first=$("profileFirst").value.replace(/\\s+/g," ").trim();
+ if(!hasValidProfile()){
+  $("studentWelcome").innerHTML='<div class="guide-number">ÉTAPE OBLIGATOIRE · AVANT LA SÉANCE 1</div><h3>Mon identité</h3><p>Complète ces quatre informations. Tu pourras accéder à la séance 1 uniquement après leur enregistrement.</p><div id="identityForm" class="identity-fields"><label for="profileFirst">Mon prénom<input id="profileFirst" type="text" maxlength="30" autocomplete="given-name" autocapitalize="words" placeholder="Ex. : Lucas" value="'+esc(profile.first)+'"></label><label for="profileInitial">Première lettre de mon nom<input id="profileInitial" type="text" maxlength="1" autocomplete="off" autocapitalize="characters" placeholder="Ex. : M" value="'+esc(profile.initial)+'"></label><label for="profileSex">Sexe<select id="profileSex"><option value="">Choisir…</option><option value="Fille" '+(profile.sex==="Fille"?"selected":"")+'>Fille</option><option value="Garçon" '+(profile.sex==="Garçon"?"selected":"")+'>Garçon</option></select></label><label for="profileClass">Classe<input id="profileClass" type="text" maxlength="12" autocapitalize="characters" placeholder="Ex. : 3A" value="'+esc(profile.className)+'"></label><button id="saveIdentity" type="button">Valider mon identité et accéder à la séance 1</button><p id="identityStatus" class="muted" role="status" aria-live="polite"></p></div>';
+  $("saveIdentity").onclick=function(){
+   var first=$("profileFirst").value.trim().replace(/\s+/g," ");
    var initial=$("profileInitial").value.trim().normalize("NFC").replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g,"").slice(0,1).toLocaleUpperCase("fr");
    var sex=$("profileSex").value;
    var className=$("profileClass").value.trim().toLocaleUpperCase("fr");
+   var status=$("identityStatus");
    if(!first||!initial||!["Fille","Garçon"].includes(sex)||!className){
-    $("identityStatus").textContent="Il manque une information. Complète le prénom, l’initiale, le sexe et la classe.";
+    status.textContent="Enregistrement impossible : complète les quatre champs. Vérifie notamment le sexe et la classe.";
     return;
    }
-   profile={first:first,initial:initial,sex:sex,className:className};
+   var nextProfile={first:first,initial:initial,sex:sex,className:className};
    try{
-    localStorage.setItem(PROFILE,JSON.stringify(profile));
-    var saved=JSON.parse(localStorage.getItem(PROFILE)||"null");
-    if(!saved||saved.first!==first||saved.initial!==initial||saved.sex!==sex||saved.className!==className)throw new Error("Vérification du stockage impossible");
+    localStorage.setItem(PROFILE,JSON.stringify(nextProfile));
+    var check=JSON.parse(localStorage.getItem(PROFILE)||"null");
+    if(!check||check.first!==first||check.initial!==initial||check.sex!==sex||check.className!==className)throw new Error("Échec de vérification");
+    profile=nextProfile;
    }catch(error){
-    $("identityStatus").textContent="L’enregistrement a échoué sur cet appareil. Vérifie que Safari autorise le stockage des données.";
+    status.textContent="L’appareil n’a pas confirmé l’enregistrement. Vérifie les réglages de Safari et réessaie.";
     return;
    }
    renderHome();
-   var status=$("identitySavedStatus");
-   if(status)status.textContent="Identité enregistrée et vérifiée sur cette tablette.";
-  });
+   renderStudentOverviewSafe();
+  };
   return;
  }
- $("studentWelcome").innerHTML='<div class="guide-number">IDENTITÉ VALIDÉE</div><h3>Bonjour, '+esc(name())+' !</h3><p>Ton identité est enregistrée. Tu peux maintenant suivre les séances dans l’ordre.</p><p id="identitySavedStatus" class="muted" role="status" aria-live="polite"></p>';
+ $("studentWelcome").innerHTML='<div class="guide-number">IDENTITÉ VALIDÉE</div><h3>Bonjour, '+esc(name())+' !</h3><p>Ton identité est enregistrée. Tu peux maintenant suivre les séances dans l’ordre.</p><p class="muted" role="status">Identité vérifiée sur cette tablette.</p>';
  renderSessionHome();
 }
-function start(a){
- if(!profile.first||!profile.initial||!profile.sex||!profile.className){alert("Renseigne d’abord ton identité complète.");return}
+function renderStudentOverviewSafe(){if(typeof window.renderStudentOverview==="function")window.renderStudentOverview();}function start(a){
+ if(!hasValidProfile()){renderHome();return alert("Renseigne et valide d’abord les quatre informations de ton identité.");}
  activity=a;currentSession=Math.min(9,Math.max(1,Number(sessionProgress.current)||1));if(sessionActivity(currentSession)!==a)return alert("Cette activité n’est pas prévue pour la séance actuellement débloquée.");flowKey="s"+currentSession+"_"+a;data=flows[flowKey]||{};step=Number.isInteger(data.step)?data.step:0;
  if(!data.observer)data.observer="";
  if(a==="vma"&&!Array.isArray(data.plots))data.plots=[];

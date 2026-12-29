@@ -36,9 +36,38 @@ function saveProfile(){localStorage.setItem(PROFILE,JSON.stringify(profile))}
 function saveFlow(){data.step=step;flows[flowKey]=data;localStorage.setItem(FLOWS,JSON.stringify(flows))}
 function saveResults(){localStorage.setItem(RESULTS,JSON.stringify(results))}
 function renderHome(){
- $("activityFlow").hidden=true;$("activityMenu").hidden=false;
- $("studentWelcome").innerHTML='<div class="guide-number">MON IDENTITÉ</div><h3>'+(profile.first?'Bonjour, '+esc(name())+' !':'Bienvenue !')+'</h3><p>Renseigne ton prénom, ton initiale, ton sexe et ta classe.</p><form id="identityForm" class="identity-fields" novalidate><label for="profileFirst">Mon prénom<input id="profileFirst" name="firstName" type="text" maxlength="30" autocomplete="given-name" autocapitalize="words" placeholder="Ex. : Lucas" value="'+esc(profile.first)+'" required></label><label for="profileInitial">Première lettre de mon nom<input id="profileInitial" name="lastInitial" type="text" maxlength="1" autocomplete="off" autocapitalize="characters" placeholder="Ex. : M" value="'+esc(profile.initial)+'" required></label><label for="profileSex">Sexe<select id="profileSex" name="sex" required><option value="">Choisir…</option><option value="Fille" '+(profile.sex==="Fille"?"selected":"")+'>Fille</option><option value="Garçon" '+(profile.sex==="Garçon"?"selected":"")+'>Garçon</option></select></label><label for="profileClass">Classe<input id="profileClass" name="className" type="text" maxlength="12" autocapitalize="characters" placeholder="Ex. : 3A" value="'+esc(profile.className)+'" required></label><button id="saveIdentity" type="submit">'+(profile.first?'Enregistrer mon identité':'Valider mon identité')+'</button><p id="identityStatus" class="muted" role="status" aria-live="polite"></p></form>';
- var identityForm=$("identityForm"),identityButton=$("saveIdentity");function submitIdentity(event){if(event)event.preventDefault();var first=$("profileFirst").value.replace(/\s+/g," ").trim(),initial=$("profileInitial").value.trim().normalize("NFC").replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g,"").slice(0,1).toLocaleUpperCase("fr"),sex=$("profileSex").value,className=$("profileClass").value.trim().toLocaleUpperCase("fr");if(!first||!initial||!["Fille","Garçon"].includes(sex)||!className){$("identityStatus").textContent="Complète les quatre informations : prénom, initiale, sexe et classe.";return;}profile={first:first,initial:initial,sex:sex,className:className};try{localStorage.setItem(PROFILE,JSON.stringify(profile));var saved=JSON.parse(localStorage.getItem(PROFILE)||"null");if(!saved||saved.first!==first||saved.initial!==initial||saved.sex!==sex||saved.className!==className)throw new Error("Vérification du stockage impossible");}catch(error){$("identityStatus").textContent="Impossible d’enregistrer les informations sur cet appareil. Vérifie les réglages de Safari.";return;}var guidedPage=$("guided");if(guidedPage){document.querySelectorAll(".page").forEach(function(page){page.classList.toggle("active",page.id==="guided");});document.querySelectorAll("nav button").forEach(function(button){button.classList.toggle("active",button.dataset.tab==="guided");});}$("studentWelcome").querySelector("h3").textContent="Bonjour, "+name()+" !";$("identityStatus").textContent="Identité enregistrée sur cette tablette.";identityButton.textContent="Identité enregistrée";renderSessionHome();}identityForm.addEventListener("submit",submitIdentity);
+ $("activityFlow").hidden=true;
+ $("activityMenu").hidden=true;
+ var validProfile=!!(profile.first&&profile.initial&&["Fille","Garçon"].includes(profile.sex)&&profile.className);
+ if(!validProfile){
+  $("studentWelcome").innerHTML='<div class="guide-number">ÉTAPE OBLIGATOIRE · AVANT LA SÉANCE 1</div><h3>Mon identité</h3><p>Complète ces quatre informations pour accéder au parcours et commencer la première séance.</p><form id="identityForm" class="identity-fields" novalidate><label for="profileFirst">Mon prénom<input id="profileFirst" name="firstName" type="text" maxlength="30" autocomplete="given-name" autocapitalize="words" placeholder="Ex. : Lucas" value="'+esc(profile.first)+'" required></label><label for="profileInitial">Première lettre de mon nom<input id="profileInitial" name="lastInitial" type="text" maxlength="1" autocomplete="off" autocapitalize="characters" placeholder="Ex. : M" value="'+esc(profile.initial)+'" required></label><label for="profileSex">Sexe<select id="profileSex" name="sex" required><option value="">Choisir…</option><option value="Fille" '+(profile.sex==="Fille"?"selected":"")+'>Fille</option><option value="Garçon" '+(profile.sex==="Garçon"?"selected":"")+'>Garçon</option></select></label><label for="profileClass">Classe<input id="profileClass" name="className" type="text" maxlength="12" autocapitalize="characters" placeholder="Ex. : 3A" value="'+esc(profile.className)+'" required></label><button id="saveIdentity" type="submit">Valider mon identité et accéder à la séance 1</button><p id="identityStatus" class="muted" role="status" aria-live="polite"></p></form>';
+  var identityForm=$("identityForm");
+  identityForm.addEventListener("submit",function(event){
+   event.preventDefault();
+   var first=$("profileFirst").value.replace(/\\s+/g," ").trim();
+   var initial=$("profileInitial").value.trim().normalize("NFC").replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g,"").slice(0,1).toLocaleUpperCase("fr");
+   var sex=$("profileSex").value;
+   var className=$("profileClass").value.trim().toLocaleUpperCase("fr");
+   if(!first||!initial||!["Fille","Garçon"].includes(sex)||!className){
+    $("identityStatus").textContent="Il manque une information. Complète le prénom, l’initiale, le sexe et la classe.";
+    return;
+   }
+   profile={first:first,initial:initial,sex:sex,className:className};
+   try{
+    localStorage.setItem(PROFILE,JSON.stringify(profile));
+    var saved=JSON.parse(localStorage.getItem(PROFILE)||"null");
+    if(!saved||saved.first!==first||saved.initial!==initial||saved.sex!==sex||saved.className!==className)throw new Error("Vérification du stockage impossible");
+   }catch(error){
+    $("identityStatus").textContent="L’enregistrement a échoué sur cet appareil. Vérifie que Safari autorise le stockage des données.";
+    return;
+   }
+   renderHome();
+   var status=$("identitySavedStatus");
+   if(status)status.textContent="Identité enregistrée et vérifiée sur cette tablette.";
+  });
+  return;
+ }
+ $("studentWelcome").innerHTML='<div class="guide-number">IDENTITÉ VALIDÉE</div><h3>Bonjour, '+esc(name())+' !</h3><p>Ton identité est enregistrée. Tu peux maintenant suivre les séances dans l’ordre.</p><p id="identitySavedStatus" class="muted" role="status" aria-live="polite"></p>';
  renderSessionHome();
 }
 function start(a){

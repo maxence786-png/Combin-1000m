@@ -49,3 +49,6 @@
 
 /* V1.2 — les éléments masqués restent réellement inaccessibles malgré les règles de mise en page */
 .activity-menu[hidden],#activityFlow[hidden]{display:none!important}
+
+/* Compteur de plots du test VMA */
+.plot-counter{margin:18px 0;padding:20px;border:1px solid var(--line,#d9e2df);border-radius:18px;text-align:center;background:var(--panel,#f7faf9)}.plot-counter-label{display:block;font-weight:700;color:var(--muted,#5d6b68)}.plot-counter-value{font-size:clamp(3.5rem,15vw,5rem);line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums;margin:8px 0}.plot-counter-actions{display:flex;justify-content:center;align-items:center;gap:12px}.plot-counter-actions button{min-width:76px;min-height:58px;font-size:1.35rem}.plot-counter-actions #plotPlus{min-width:145px}.plot-counter p{margin:10px 0 0}

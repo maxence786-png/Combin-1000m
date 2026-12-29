@@ -29,7 +29,7 @@ function renderSessionHome(){
  var b=$("startCurrentSession");if(b)b.onclick=function(){if(n===9){contracts.locked=true;saveContracts();}start(sessionActivity(n));};
  b=$("validateCurrentSession");if(b)b.onclick=function(){if(n===6){contractEditor(false);$("activityMenu").hidden=true;return;}if(n===9){contractEditor(true);$("activityMenu").hidden=true;return;}if(confirm("Confirmer que tu as réalisé la séance et passer à la suivante ?")){sessionProgress.completed[n]={status:"validated",at:new Date().toISOString()};sessionProgress.current=n+1;saveSessionProgress();renderHome();}};
  b=$("editContracts");if(b)b.onclick=function(){contractEditor(false);$("activityMenu").hidden=true;};b=$("viewContracts");if(b)b.onclick=function(){contractEditor(true);$("activityMenu").hidden=true;};
- b=$("absentCurrentSession");if(b)b.onclick=function(){if(confirm("Confirmer ton absence au dernier cours ? La séance sera passée sans résultat.")){sessionProgress.completed[n]={status:n===1?"absent-to-make-up":"absent",at:new Date().toISOString()};sessionProgress.current=n+1;saveSessionProgress();renderHome();}};
+ b=$("absentCurrentSession");if(b){b.type="button";b.onclick=function(event){if(event){event.preventDefault();event.stopPropagation();}if(sessionProgress.current!==n)return;sessionProgress.completed[n]={status:n===1?"absent-to-make-up":"absent",at:new Date().toISOString()};sessionProgress.current=n+1;saveSessionProgress();renderHome();renderStudentOverviewSafe();};}
 }
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function name(){return profile.first+(profile.initial?" "+profile.initial+".":"")}

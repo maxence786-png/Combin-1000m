@@ -179,4 +179,5 @@ $("teacherConfigFile").onchange=async function(e){try{var c=JSON.parse(await e.t
 document.querySelectorAll("[data-activity]").forEach(function(b){b.onclick=function(){start(b.dataset.activity)}});
 window.renderGuide=renderHome;
 renderHome();renderResults();
+if(window.tab)window.tab("guided");
 })();

@@ -185,3 +185,7 @@ textarea{line-height:1.45}
  .prof-welcome p{font-size:.85rem}
  .prof-count span{font-size:.65rem}
 }
+
+/* V1.34 — menu professeur sans libellé superflu */
+.prof-menu-select-wrap span{display:none}
+.prof-menu-select-wrap{padding:8px 10px}

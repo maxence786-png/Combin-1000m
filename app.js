@@ -90,3 +90,8 @@ $("guideNext").onclick=()=>{
   guide.plots="";guide.attempt++;guideSave();renderGuide();return;
  }
 };
+
+
+// V1.29 — navigation par rubriques dans l’espace professeur
+function setProfessorMenu(id){document.querySelectorAll("[data-prof-menu]").forEach(function(b){var active=b.dataset.profMenu===id;b.classList.toggle("active",active);b.setAttribute("aria-selected",active?"true":"false");});document.querySelectorAll("[data-prof-panel]").forEach(function(p){p.classList.toggle("active",p.dataset.profPanel===id);});}
+document.querySelectorAll("[data-prof-menu]").forEach(function(b){b.addEventListener("click",function(){setProfessorMenu(b.dataset.profMenu);});});

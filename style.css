@@ -187,3 +187,6 @@ textarea{line-height:1.45}
 
 /* V1.35 — navigation professeur par boutons, sans menu déroulant */
 .prof-menu-select-wrap{display:none!important}
+
+/* V1.36 — importation de listes CSV */
+.roster-import-tools{align-items:center;margin-top:8px}.file-import-label{display:flex;flex-direction:column;gap:6px;min-width:220px;padding:10px 12px;border:1px solid #d5e0d7;border-radius:10px;background:#f7faf6;font-weight:700;font-size:.88rem}.file-import-label input{min-height:38px;max-width:100%;font-weight:400}.roster-import-help{margin:8px 0;font-size:.82rem}

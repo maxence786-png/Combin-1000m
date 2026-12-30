@@ -204,3 +204,19 @@ textarea{line-height:1.45}
 .competence-level{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0;min-height:54px;padding:7px 3px;border:1px solid #d5dfd6;border-radius:9px;background:#fff;color:#344b3d;font-size:.72rem;line-height:1.15}
 .competence-level small{font-size:.68rem;color:#6c7d70}.competence-level.selected{background:#1d5942;border-color:#1d5942;color:#fff}.competence-level.selected small{color:#e2eee5}
 @media(max-width:600px){.assessment-roster{grid-template-columns:1fr}.competence-levels{gap:4px}.competence-level{font-size:.66rem;min-height:58px;padding:6px 2px}.competence-card{padding:11px}}
+
+/* V1.38 — fiche d'évaluation épurée */
+.assessment-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+.assessment-back{border:0;background:#edf2ed;color:#315541;border-radius:10px;padding:9px 12px;font-weight:700}
+.assessment-student-mini{font-weight:800;color:#254a36}
+.assessment-section{margin:10px 0;border:1px solid #dce5dc;border-radius:13px;background:#fff;overflow:hidden}
+.assessment-section>summary{list-style:none;display:flex;flex-direction:column;gap:3px;padding:14px 15px;font-weight:800;color:#294a37;cursor:pointer}
+.assessment-section>summary::-webkit-details-marker{display:none}
+.assessment-section>summary:after{content:"＋";float:right;align-self:flex-end;margin-top:-22px;color:#52745d;font-size:1.1rem}
+.assessment-section[open]>summary:after{content:"−"}
+.assessment-section>summary small{font-weight:500;color:#718075;font-size:.78rem}
+.assessment-section-body{padding:0 14px 14px}
+.assessment-course{padding:12px 0;border-top:1px solid #e8eee8}
+.assessment-course h4{margin:0 0 10px;color:#315541}
+.assessment-course label{display:block;max-width:260px}
+#assessmentRosterPanel[hidden],#evaluationDetail[hidden]{display:none}

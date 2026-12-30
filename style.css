@@ -113,3 +113,10 @@
 .course-history-stats small{display:block;color:#596777;font-size:.75rem;margin-top:3px}
 .course-history-empty{margin:0;padding:10px;background:#fff;border-radius:8px;color:#596777;font-size:.85rem}
 @media(max-width:600px){.course-history-grid{grid-template-columns:1fr}.course-history-card{padding:12px}}
+
+
+/* V1.25 — accès professeur volontairement discret */
+.main-nav .prof-tab{margin-left:auto;background:transparent;color:#89968f;border:1px solid transparent;padding:7px 10px;font-size:.78rem;font-weight:500;opacity:.72}
+.main-nav .prof-tab:hover,.main-nav .prof-tab:focus-visible{background:#f3f6f1;color:#40584e;border-color:#dce5dc;opacity:1}
+.main-nav .prof-tab.active{background:#edf2ed;color:#40584e;border-color:#dce5dc}
+@media(max-width:600px){.main-nav .prof-tab{font-size:.72rem;padding:7px 8px}}

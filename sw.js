@@ -1,4 +1,4 @@
-const C="combi3e-cache-v71";
+const C="combi3e-cache-v72";
 const A=["./","./index.html","./style.css","./app.js","./evaluation.js","./guided.js","./dashboard.js","./manifest.webmanifest"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(A)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("combi3e-cache-")&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

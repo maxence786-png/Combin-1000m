@@ -115,8 +115,11 @@
 @media(max-width:600px){.course-history-grid{grid-template-columns:1fr}.course-history-card{padding:12px}}
 
 
-/* V1.25 — accès professeur volontairement discret */
-.main-nav .prof-tab{margin-left:auto;background:transparent;color:#89968f;border:1px solid transparent;padding:7px 10px;font-size:.78rem;font-weight:500;opacity:.72}
-.main-nav .prof-tab:hover,.main-nav .prof-tab:focus-visible{background:#f3f6f1;color:#40584e;border-color:#dce5dc;opacity:1}
-.main-nav .prof-tab.active{background:#edf2ed;color:#40584e;border-color:#dce5dc}
-@media(max-width:600px){.main-nav .prof-tab{font-size:.72rem;padding:7px 8px}}
+
+
+/* V1.26 — accès professeur sous forme d'icône discrète en haut à droite */
+.header-meta .prof-tab{margin-left:8px;flex:0 0 auto;width:27px;height:27px;padding:0;border:0;border-radius:50%;background:transparent;color:rgba(255,255,255,.48);font-size:15px;line-height:1;opacity:.62;cursor:pointer}
+.header-meta .prof-tab:hover,.header-meta .prof-tab:focus-visible{background:rgba(255,255,255,.1);color:rgba(255,255,255,.82);opacity:1;outline:none}
+.header-meta .prof-tab.active{background:rgba(255,255,255,.13);color:#fff;opacity:1}
+.main-nav .prof-tab{display:none}
+@media(max-width:600px){.header-meta .prof-tab{width:25px;height:25px;font-size:14px}}

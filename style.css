@@ -190,3 +190,17 @@ textarea{line-height:1.45}
 
 /* V1.36 — importation de listes CSV */
 .roster-import-tools{align-items:center;margin-top:8px}.file-import-label{display:flex;flex-direction:column;gap:6px;min-width:220px;padding:10px 12px;border:1px solid #d5e0d7;border-radius:10px;background:#f7faf6;font-weight:700;font-size:.88rem}.file-import-label input{min-height:38px;max-width:100%;font-weight:400}.roster-import-help{margin:8px 0;font-size:.82rem}
+
+/* V1.37 — validation des compétences par profil élève */
+.assessment-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.assessment-student{display:flex;align-items:center;gap:10px;width:100%;padding:12px;text-align:left;background:#fff;color:#203b31;border:1px solid #d7e2d7;border-radius:12px}
+.assessment-student.active{border:2px solid #245b45;background:#eff6ef}
+.assessment-avatar{display:flex;align-items:center;justify-content:center;flex:0 0 38px;height:38px;border-radius:50%;background:#e5eee4;color:#245b45;font-weight:800}
+.assessment-student>span:nth-child(2){display:flex;flex-direction:column;min-width:0;gap:2px}.assessment-student small{font-size:.76rem;color:#65776e}.assessment-student-arrow{margin-left:auto;font-size:1.5rem;color:#6b8273}
+.competence-grid{display:grid;gap:12px}.competence-card{padding:13px;border:1px solid #dbe5dc;border-radius:12px;background:#fbfcfa}
+.competence-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}.competence-heading span{font-size:.8rem;font-weight:800;color:#526b5b;background:#eaf1e8;padding:4px 8px;border-radius:20px}
+.competence-card p{margin:5px 0 10px;color:#607166;font-size:.86rem}
+.competence-levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.competence-level{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0;min-height:54px;padding:7px 3px;border:1px solid #d5dfd6;border-radius:9px;background:#fff;color:#344b3d;font-size:.72rem;line-height:1.15}
+.competence-level small{font-size:.68rem;color:#6c7d70}.competence-level.selected{background:#1d5942;border-color:#1d5942;color:#fff}.competence-level.selected small{color:#e2eee5}
+@media(max-width:600px){.assessment-roster{grid-template-columns:1fr}.competence-levels{gap:4px}.competence-level{font-size:.66rem;min-height:58px;padding:6px 2px}.competence-card{padding:11px}}

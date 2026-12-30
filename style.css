@@ -146,9 +146,7 @@ textarea{line-height:1.45}
 .session,.student,.result{align-items:flex-start;flex-wrap:wrap}
 .prof-welcome{padding:clamp(15px,3vw,22px)}
 .prof-menu-compact{display:none!important}
-.prof-menu-select-wrap{display:block;margin:0 0 16px;padding:12px 14px;background:#fff;border:1px solid #dce5dc;border-radius:12px}
 .prof-menu-select-wrap span{display:block;font-size:.78rem;font-weight:800;letter-spacing:.04em;color:#58776a;margin-bottom:5px}
-.prof-menu-select-wrap select{margin:0;min-height:48px;font-weight:750;background:#f7faf6;border:1px solid #b9cbbd}
 .prof-section-heading{margin-bottom:8px}
 .prof-panel-view>.panel+.panel{margin-top:10px}
 .prof-panel-view .muted{line-height:1.45}
@@ -173,7 +171,6 @@ textarea{line-height:1.45}
  .prof-welcome{align-items:flex-start}
  .prof-count{min-width:68px}
  .prof-count b{font-size:1.4rem}
- .prof-menu-select-wrap{position:sticky;top:58px;z-index:5;box-shadow:0 3px 12px #19312c10}
  .prof-panel-view>.panel{padding:14px}
  .class-tools{display:grid;grid-template-columns:1fr}
  .class-tools button{width:100%;margin:0}
@@ -187,5 +184,6 @@ textarea{line-height:1.45}
 }
 
 /* V1.34 — menu professeur sans libellé superflu */
-.prof-menu-select-wrap span{display:none}
-.prof-menu-select-wrap{padding:8px 10px}
+
+/* V1.35 — navigation professeur par boutons, sans menu déroulant */
+.prof-menu-select-wrap{display:none!important}

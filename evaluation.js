@@ -38,7 +38,7 @@ function render(){
 }
 function renderAssessmentRoster(){
  const roster=$a("assessmentRoster");if(!roster)return;
- const students=(db.students||[]).slice().sort((a,b)=>(a.last+" "+a.first).localeCompare(b.last+" "+b.first,"fr"));
+ const students=(window.getActiveTeacherStudents?window.getActiveTeacherStudents():db.students||[]).slice().sort((a,b)=>(a.last+" "+a.first).localeCompare(b.last+" "+b.first,"fr"));
  roster.innerHTML=students.length?students.map(s=>{const last=db.assessments.filter(r=>r.studentId===s.id).slice(-1)[0];return '<button type="button" class="assessment-student" data-assessment-student="'+e(s.id)+'"><span class="assessment-avatar">'+e((s.first||"?").slice(0,1).toUpperCase())+'</span><span><b>'+e((s.last||"")+" "+(s.first||""))+'</b><small>'+(last?'Évaluation déjà enregistrée':'À évaluer')+'</small></span><span class="assessment-student-arrow">›</span></button>';}).join(""):'<p class="muted">Aucun élève dans la liste. Ajoute ou importe d’abord les élèves dans « Classe et élèves ».</p>';
  roster.querySelectorAll("[data-assessment-student]").forEach(b=>b.onclick=()=>{
   const sid=b.dataset.assessmentStudent,student=students.find(s=>s.id===sid);$a("aStudent").value=sid;$a("evaluationDetail").hidden=false;document.querySelectorAll("#evaluationDetail input:not([type=hidden]),#evaluationDetail select,#evaluationDetail textarea").forEach(x=>{x.value="";});document.querySelectorAll("#evaluationDetail .competence-level").forEach(x=>x.classList.remove("selected"));

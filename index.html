@@ -40,6 +40,7 @@
    if(typeof activeTeacherClass!=="undefined"){activeTeacherClass=className;localStorage.setItem("combi3e-active-teacher-class-v1",className);}
    if(typeof selectedManagedClass!=="undefined")selectedManagedClass=className;
    if(typeof refreshTeacherClassContext==="function")refreshTeacherClassContext();
+   var managed=document.getElementById("managedClass");if(managed)managed.value=className;
    if(typeof renderStudents==="function")renderStudents();
    if(typeof renderEval==="function")renderEval();
    ["renderAssessmentRoster","renderClassDashboard","renderActivityResults","renderResults"].forEach(function(name){if(typeof window[name]==="function")window[name]();});

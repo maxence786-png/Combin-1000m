@@ -45,13 +45,24 @@ function renderAssessmentRoster(){
   $a("assessmentRosterPanel").hidden=true;$a("assessmentStudentMini").textContent=student.last+" "+student.first;$a("assessmentStudentTitle").textContent="Évaluation de "+student.last+" "+student.first;
   roster.querySelectorAll(".assessment-student").forEach(x=>x.classList.toggle("active",x===b));
   const previous=db.assessments.filter(r=>r.studentId===sid).slice(-1)[0];
+  if(previous){
+   $a("aSex").value=previous.sex||"";
+   $a("aVma").value=previous.vma||"";
+   $a("aTarget").value=previous.courses&&previous.courses[0]?previous.courses[0].target||"":"";
+   $a("aTargetZone").value=previous.targetZone||"";
+   [1,2].forEach(n=>{$a("aTime"+n).value=previous.courses&&previous.courses[n-1]?previous.courses[n-1].time||"":"";});
+   ["no","run"].forEach((prefix,i)=>{const vals=previous.throws&&(i===0?previous.throws.series1:previous.throws.series2)||[];document.querySelectorAll("."+prefix+"-d").forEach((field,j)=>field.value=vals[j]||"");});
+   $a("aMode1").value=previous.techniques&&previous.techniques.series1||"Sans élan";
+   $a("aMode2").value=previous.techniques&&previous.techniques.series2||"Avec élan";
+   $a("aNotes").value=previous.notes||"";
+  }
   [0,1,2,3].forEach(i=>{const v=previous&&Array.isArray(previous.criteriaScores)?previous.criteriaScores[i]:null;const field=$a("manual"+i);field.value=v==null?"":String(v);document.querySelectorAll('[data-manual="'+i+'"]').forEach(x=>x.classList.toggle("selected",v!=null&&Number(x.dataset.score)===Number(v)));});
   calculate();
  });
 }
 function calculate(){
  const c1=course(1),c2=course(2),target=$a("aTargetZone").value,no=zoneData("no",target),run=zoneData("run",target),sex=$a("aSex").value,avgSpeed=c1&&c2?(c1.speed+c2.speed)/2:null,courseScore=speedScore(avgSpeed,sex),courseContractScore=courseMastery(c1,c2),lancerScore=target?throwMastery(no,run):null,lancerPerformance=target?throwPerformance(no,run,sex):null,manual=[0,1,2,3].map(manualScore),scores=[manual[0],manual[1],manual[2],manual[3],courseContractScore,courseScore,lancerScore,lancerPerformance],total=weighted(scores);
- [c1,c2].forEach((c,i)=>{$a("aCourse"+(i+1)).innerHTML=c?'<div class="metric-row"><span>VMA réalisée</span><b>'+(c.achieved*100).toFixed(1).replace(".",",")+' %</b></div>'+line("Performance de course",c.performance,3,"Barème source : 0 à 3 points selon le % de VMA.")+line("Respect du contrat",c.contract,3,"Écart contrat / réalisé : "+(c.delta*100).toFixed(1).replace(".",",")+" points de %."):"Renseigne la VMA, le contrat et le temps."});
+ [c1,c2].forEach((c,i)=>{$a("aCourse"+(i+1)).innerHTML=c?'<div class="metric-row"><span>VMA réalisée</span><b>'+(c.achieved*100).toFixed(1).replace(".",",")+' %</b></div>'+line("Performance de course",speedScore(c.speed,sex),20,c.speed.toFixed(1).replace(".",",")+" km/h")+line("Respect du contrat",c.contract,3,"Écart contrat / réalisé : "+(c.delta*100).toFixed(1).replace(".",",")+" points de %."):"Renseigne la VMA, le contrat et le temps."});
  $a("aNo").innerHTML=target===""?"Choisis une zone cible.":'<div class="metric-row"><span>Lancers atteignant la cible</span><b>'+no.hits+' / 3</b></div><div class="metric-row"><span>Lancers ne respectant pas la cible</span><b>'+(3-no.hits)+' / 3</b></div><div class="metric-row"><span>Meilleure zone</span><b>'+(no.best==null?"—":"Zone "+no.best)+'</b></div><div class="metric-row"><span>Zone(s) la/les plus fréquente(s)</span><b>'+(no.mode||"—")+'</b></div>';
  $a("aRun").innerHTML=target===""?"Choisis une zone cible.":'<div class="metric-row"><span>Lancers atteignant la cible</span><b>'+run.hits+' / 3</b></div><div class="metric-row"><span>Lancers ne respectant pas la cible</span><b>'+(3-run.hits)+' / 3</b></div><div class="metric-row"><span>Meilleure zone</span><b>'+(run.best==null?"—":"Zone "+run.best)+'</b></div><div class="metric-row"><span>Zone(s) la/les plus fréquente(s)</span><b>'+(run.mode||"—")+'</b></div>';
  $a("aProject").innerHTML=target!==""?'<p class="muted">Une seule zone cible est utilisée pour les deux séries. La technique de lancer choisie n’intervient pas dans l’évaluation.</p>':'Choisis une zone cible commune.';
@@ -61,7 +72,7 @@ function calculate(){
 }
 function saveAssessment(){
  const sid=$a("aStudent").value;if(!sid)return alert("Choisis un élève.");const c=calculate(),s=db.students.find(x=>x.id===sid);
- const record={id:Date.now()+"",studentId:sid,studentName:s?s.last+" "+s.first:"",sex:$a("aSex").value,vma:$a("aVma").value,finalScore:c.total,criteriaScores:c.scores,targetZone:$a("aTargetZone").value,courses:[1,2].map(n=>({target:$a("aTarget").value,time:$a("aTime"+n).value,calculation:(n===1?c.c1:c.c2)||null})),throws:{series1:c.no.raw,series2:c.run.raw},techniques:{series1:$a("aMode1").value,series2:$a("aMode2").value},zones:{series1Hits:c.no.hits,series1Misses:c.no.hits==null?null:3-c.no.hits,series2Hits:c.run.hits,series2Misses:c.run.hits==null?null:3-c.run.hits,noBest:c.no.best,noMode:c.no.mode,runBest:c.run.best,runMode:c.run.mode},notes:$a("aNotes").value,savedAt:new Date().toISOString()};
+ const record={id:Date.now()+"",studentId:sid,studentName:s?s.last+" "+s.first:"",className:s?s.className||"":"",sex:$a("aSex").value,vma:$a("aVma").value,finalScore:c.total,criteriaScores:c.scores,targetZone:$a("aTargetZone").value,courses:[1,2].map(n=>({target:$a("aTarget").value,time:$a("aTime"+n).value,calculation:(n===1?c.c1:c.c2)||null})),throws:{series1:c.no.raw,series2:c.run.raw},techniques:{series1:$a("aMode1").value,series2:$a("aMode2").value},zones:{series1Hits:c.no.hits,series1Misses:c.no.hits==null?null:3-c.no.hits,series2Hits:c.run.hits,series2Misses:c.run.hits==null?null:3-c.run.hits,noBest:c.no.best,noMode:c.no.mode,runBest:c.run.best,runMode:c.run.mode},notes:$a("aNotes").value,savedAt:new Date().toISOString()};
  db.assessments.push(record);save();renderSaved();alert("Évaluation enregistrée sur cet appareil.");
 }
 function renderSaved(){const box=$a("aSaved");if(!box)return;box.innerHTML=db.assessments.length?db.assessments.slice().reverse().map(r=>'<div class="score-line"><span><b>'+e(r.studentName||"Élève")+'</b><small>'+new Date(r.savedAt).toLocaleDateString("fr-FR")+' · VMA '+e(r.vma||"—")+'</small></span><strong>Enregistrée</strong></div>').join(""):'<p class="muted">Aucune évaluation enregistrée.</p>';}

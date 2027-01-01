@@ -220,3 +220,5 @@ textarea{line-height:1.45}
 .assessment-course h4{margin:0 0 10px;color:#315541}
 .assessment-course label{display:block;max-width:260px}
 #assessmentRosterPanel[hidden],#evaluationDetail[hidden]{display:none}
+
+.teacher-class-context{display:flex;flex-direction:column;gap:8px;margin:12px 0 18px}.teacher-class-context label{font-weight:700}.teacher-class-context select{max-width:420px}.reset-data-panel{margin-top:22px;padding:16px;border:1px solid #e3b7b7;border-radius:12px;background:#fffafa}.reset-data-panel h3{margin-top:0}.danger{background:#a83232!important;color:white!important;border-color:#a83232!important}

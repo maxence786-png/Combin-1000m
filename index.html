@@ -42,7 +42,7 @@
    if(typeof refreshTeacherClassContext==="function")refreshTeacherClassContext();
    var managed=document.getElementById("managedClass");if(managed)managed.value=className;
    if(typeof renderStudents==="function")renderStudents();
-   if(typeof renderEval==="function")renderEval();
+   /* La rubrique historique renderEval a été retirée de l’interface ; les évaluations sont affichées par renderAssessmentRoster. */
    ["renderAssessmentRoster","renderClassDashboard","renderActivityResults","renderResults"].forEach(function(name){if(typeof window[name]==="function")window[name]();});
    var status=document.getElementById("demoGenerationStatus");
    if(status)status.textContent=className+" créée : 3 élèves, 3 évaluations et 3 résultats fictifs.";

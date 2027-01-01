@@ -77,5 +77,8 @@ function saveAssessment(){
 }
 function renderSaved(){const box=$a("aSaved");if(!box)return;box.innerHTML=db.assessments.length?db.assessments.slice().reverse().map(r=>'<div class="score-line"><span><b>'+e(r.studentName||"Élève")+'</b><small>'+new Date(r.savedAt).toLocaleDateString("fr-FR")+' · VMA '+e(r.vma||"—")+'</small></span><strong>Enregistrée</strong></div>').join(""):'<p class="muted">Aucune évaluation enregistrée.</p>';}
 window.renderEvaluationV06=render;
+// Expose la synchronisation du roster pour les changements de classe, imports, générations et réinitialisations.
+window.renderAssessmentRoster=renderAssessmentRoster;
+window.refreshAssessmentRoster=()=>{renderAssessmentRoster();renderSaved();};
 document.addEventListener("DOMContentLoaded",()=>{const nav=document.querySelector('[data-tab="eval"]');if(nav)nav.addEventListener("click",()=>setTimeout(render,0));render();renderScaleEditor();});
 })();

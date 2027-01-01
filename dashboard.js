@@ -15,7 +15,7 @@ function matchRecord(r){
  var first=norm(r.first||(r.name||"").split(" ")[0]);
  var initial=norm(r.initial||((r.name||"").split(" ")[1]||"").replace(".","").slice(0,1));
  if(!first||!initial)return {status:"incomplete"};
- var candidates=(db.students||[]).filter(function(s){return norm(s.first)===first&&norm(s.last).startsWith(initial);});
+ var candidates=(window.getActiveTeacherStudents?window.getActiveTeacherStudents():db.students||[]).filter(function(s){return norm(s.first)===first&&norm(s.last).startsWith(initial);});
  if(candidates.length===1)return {status:"matched",student:candidates[0]};
  if(candidates.length>1)return {status:"ambiguous",students:candidates};
  return {status:"unmatched"};

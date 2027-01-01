@@ -229,3 +229,9 @@ textarea{line-height:1.45}
 [data-prof-panel="evaluation"] #assessmentApp{margin-top:12px}
 [data-prof-panel="evaluation"] .assessment-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}
 [data-prof-panel="evaluation"] .assessment-student{width:100%;text-align:left}
+
+
+/* V1.46 — affichage explicite des rubriques professeur */
+#prof .prof-panel-view[hidden]{display:none!important}
+#prof .prof-panel-view:not([hidden]){display:block!important}
+#prof .prof-menu{display:grid!important}
